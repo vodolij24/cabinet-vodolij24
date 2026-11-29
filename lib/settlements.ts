@@ -350,7 +350,12 @@ async function employeeLines(year: number) {
       if (entry.workerId !== tech.id) continue;
       const created = entry.createdAt;
       const sort = `${created.getFullYear()}-${String(created.getMonth() + 1).padStart(2, "0")}-${String(created.getDate()).padStart(2, "0")}`;
-      const label = entry.type === "fuel" ? "паливо" : "різні витрати";
+      const label =
+        entry.type === "fuel"
+          ? "паливо"
+          : entry.type === "amortization"
+            ? "амортизація"
+            : "різні витрати";
       draft.push({
         id: `expense-${entry.id}`,
         sort,

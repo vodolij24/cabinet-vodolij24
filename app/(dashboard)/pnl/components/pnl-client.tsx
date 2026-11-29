@@ -150,6 +150,7 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
   const [data, setData] = useState(initial);
   const [busy, setBusy] = useState<string | null>(null);
   const [openTech, setOpenTech] = useState(false);
+  const [openAmort, setOpenAmort] = useState(false);
   const [channels, setChannels] = useState(initial.channels);
   const [kmitBnCosts, setKmitBnCosts] = useState(initial.kmitBnCosts);
   const [pozdnyakovaBnCosts, setPozdnyakovaBnCosts] = useState(
@@ -265,6 +266,19 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
             : "витрати техніків · БД",
       },
       ...calendarBalLines(pc, "other"),
+      {
+        label: "Амортизація",
+        amount: data.computed.amortization,
+        hint: "витрати техніків · БД",
+      },
+      ...data.computed.techAmortization.map(
+        (t): BalLine => ({
+          label: t.name,
+          amount: t.amount,
+          indent: true,
+          skipSum: true,
+        })
+      ),
       {
         label: "Роялті 5%",
         amount: data.computed.royalty,
@@ -892,6 +906,39 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
           value={data.computed.otherExpenses}
           hint="Інші витрати техніків"
         />
+        <button
+          type="button"
+          className="mt-2 flex w-full items-center justify-between rounded-lg bg-muted/50 px-3 py-2 text-left"
+          onClick={() => setOpenAmort((v) => !v)}
+        >
+          <span className="flex items-center gap-2 text-sm">
+            {openAmort ? (
+              <ChevronDown className="h-4 w-4" />
+            ) : (
+              <ChevronRight className="h-4 w-4" />
+            )}
+            <span>
+              Амортизація
+              <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+                Витрати техніків
+              </span>
+            </span>
+          </span>
+          <span className="tabular-nums text-sm font-medium">
+            {money(data.computed.amortization)}
+          </span>
+        </button>
+        {openAmort ? (
+          <div className="mt-2 px-1">
+            {data.computed.techAmortization.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Немає нарахувань</p>
+            ) : (
+              data.computed.techAmortization.map((t) => (
+                <Line key={t.workerId} label={t.name} value={t.amount} />
+              ))
+            )}
+          </div>
+        ) : null}
         <Line
           label="Роялті 5%"
           value={data.computed.royalty}

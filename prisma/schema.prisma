@@ -160,13 +160,13 @@ model TechnicianMonthlyFinance {
   @@index([workerId])
 }
 
-/// Незмінна транзакція витрати техніка: fuel | other
+/// Незмінна транзакція витрати техніка: fuel | other | amortization
 model TechnicianExpenseEntry {
   id         Int      @id @default(autoincrement())
   workerId   Int
   /// YYYY-MM
   periodKey  String   @db.VarChar(16)
-  /// fuel | other
+  /// fuel | other | amortization
   type       String   @db.VarChar(16)
   amount     Int
   comment    String?

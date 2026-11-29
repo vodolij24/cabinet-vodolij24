@@ -326,6 +326,7 @@ async function getComputed(periodKey: string) {
   const totalRevenue = round2(cashRevenue + cashlessRevenue);
   const fuel = finance.totals.fuelAmount;
   const otherExpenses = finance.totals.otherAmount;
+  const amortization = finance.totals.amortizationAmount;
   const royalty = round2(totalRevenue * PNL_ROYALTY_RATE);
 
   const techSalaries = finance.rows
@@ -343,12 +344,28 @@ async function getComputed(periodKey: string) {
     techSalaries.reduce((s, r) => s + r.amount, 0)
   );
 
+  const techAmortization = finance.rows
+    .map((r) => ({
+      workerId: r.workerId,
+      name: r.name,
+      amount: round2(r.amortizationAmount),
+    }))
+    .filter((r) => r.amount !== 0)
+    .sort((a, b) => a.name.localeCompare(b.name, "uk"));
+
+  const techAmortizationTotal = round2(
+    techAmortization.reduce((s, r) => s + r.amount, 0)
+  );
+
   return {
     cashRevenue,
     cashlessRevenue,
     totalRevenue,
     fuel,
     otherExpenses,
+    amortization,
+    techAmortization,
+    techAmortizationTotal,
     royalty,
     techSalaries,
     techSalariesTotal,
@@ -554,6 +571,7 @@ function mapPage(
   const expenses = round2(
     computed.fuel +
       otherExpensesWithCalendar +
+      computed.amortization +
       computed.royalty +
       computed.techSalariesTotal +
       rentTotal +

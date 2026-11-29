@@ -505,6 +505,16 @@ export async function getFinanceReport(input: {
         credit: e.amount,
         debit: 0,
       });
+    } else if (e.type === "amortization") {
+      pushLine(e.workerId, {
+        id: `amortization-${e.id}`,
+        date: e.createdAt,
+        description: e.comment?.trim()
+          ? `Амортизація · ${e.comment.trim()}`
+          : "Амортизація (компенсація)",
+        credit: e.amount,
+        debit: 0,
+      });
     }
   }
 

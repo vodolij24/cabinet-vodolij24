@@ -16,12 +16,13 @@ export {
 export const EXPENSE_TYPES = [
   { value: "fuel", label: "Паливо" },
   { value: "other", label: "Інші витрати" },
+  { value: "amortization", label: "Амортизація" },
 ] as const;
 
 export type ExpenseType = (typeof EXPENSE_TYPES)[number]["value"];
 
 export function isExpenseType(value: unknown): value is ExpenseType {
-  return value === "fuel" || value === "other";
+  return value === "fuel" || value === "other" || value === "amortization";
 }
 
 export function expenseTypeLabel(type: string): string {
@@ -60,6 +61,7 @@ export type FinanceTechnicianRow = {
   manualBonuses: number;
   fuelAmount: number;
   otherAmount: number;
+  amortizationAmount: number;
   expenseCompensation: number;
   payoutTotal: number;
   entriesCount: number;
@@ -82,6 +84,7 @@ export type FinanceMonthSummary = {
     manualBonuses: number;
     fuelAmount: number;
     otherAmount: number;
+    amortizationAmount: number;
     expenseCompensation: number;
     payoutTotal: number;
   };
@@ -213,7 +216,10 @@ export async function getFinanceMonth(
     const otherAmount = workerEntries
       .filter((e) => e.type === "other")
       .reduce((s, e) => s + e.amount, 0);
-    const expenseCompensation = fuelAmount + otherAmount;
+    const amortizationAmount = workerEntries
+      .filter((e) => e.type === "amortization")
+      .reduce((s, e) => s + e.amount, 0);
+    const expenseCompensation = fuelAmount + otherAmount + amortizationAmount;
     const payoutTotal =
       baseSalary +
       performanceBonus +
@@ -234,6 +240,7 @@ export async function getFinanceMonth(
       manualBonuses: manualBonusSum,
       fuelAmount,
       otherAmount,
+      amortizationAmount,
       expenseCompensation,
       payoutTotal,
       entriesCount: mapped.length,
@@ -252,6 +259,7 @@ export async function getFinanceMonth(
       acc.manualBonuses += r.manualBonuses;
       acc.fuelAmount += r.fuelAmount;
       acc.otherAmount += r.otherAmount;
+      acc.amortizationAmount += r.amortizationAmount;
       acc.expenseCompensation += r.expenseCompensation;
       acc.payoutTotal += r.payoutTotal;
       return acc;
@@ -264,6 +272,7 @@ export async function getFinanceMonth(
       manualBonuses: 0,
       fuelAmount: 0,
       otherAmount: 0,
+      amortizationAmount: 0,
       expenseCompensation: 0,
       payoutTotal: 0,
     }

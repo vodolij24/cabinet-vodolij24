@@ -20,6 +20,9 @@ export type PnlPage = {
     totalRevenue: number;
     fuel: number;
     otherExpenses: number;
+    amortization: number;
+    techAmortization: { workerId: number; name: string; amount: number }[];
+    techAmortizationTotal: number;
     royalty: number;
     techSalaries: { workerId: number; name: string; amount: number }[];
     techSalariesTotal: number;

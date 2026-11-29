@@ -8,6 +8,7 @@ import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type {
+  ExpenseType,
   FinanceExpenseEntry,
   FinanceTechnicianRow,
 } from "@/lib/finance-month";
@@ -57,7 +58,7 @@ export function TechnicianFinanceClient({
   const [creating, setCreating] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [type, setType] = useState<"fuel" | "other">("fuel");
+  const [type, setType] = useState<ExpenseType>("fuel");
   const [amount, setAmount] = useState("");
   const [comment, setComment] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
@@ -214,6 +215,12 @@ export function TechnicianFinanceClient({
                 +{money(finance.otherAmount)}
               </span>
             </li>
+            <li className="flex justify-between gap-3">
+              <span>Амортизація (транзакції)</span>
+              <span className="tabular-nums text-emerald-700 dark:text-emerald-300">
+                +{money(finance.amortizationAmount)}
+              </span>
+            </li>
           </ul>
           <p className="text-xs text-slate-400">
             Підсумок = база + премія + ручні − утримання + витрати. Після
@@ -253,6 +260,14 @@ export function TechnicianFinanceClient({
               >
                 Інші витрати
               </Button>
+              <Button
+                size="sm"
+                variant={type === "amortization" ? "default" : "outline"}
+                disabled={busy}
+                onClick={() => setType("amortization")}
+              >
+                Амортизація
+              </Button>
             </div>
             <Input
               inputMode="numeric"
@@ -267,7 +282,9 @@ export function TechnicianFinanceClient({
               placeholder={
                 type === "fuel"
                   ? "Коментар (напр. обслужено 120 автоматів)"
-                  : "Матеріали, парковка, мийка…"
+                  : type === "amortization"
+                    ? "Амортизація авто"
+                    : "Матеріали, парковка, мийка…"
               }
               onChange={(e) => setComment(e.target.value)}
             />
