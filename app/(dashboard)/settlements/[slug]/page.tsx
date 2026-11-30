@@ -8,6 +8,7 @@ import {
 } from "@/lib/settlements";
 import { cn } from "@/lib/utils";
 
+import { BankTransfers } from "../components/bank-transfers";
 import { LedgerTable } from "../components/ledger-table";
 
 export const dynamic = "force-dynamic";
@@ -95,6 +96,10 @@ export default async function SettlementDetailPage({
             );
           })}
         </div>
+
+        {detail.bankTransfers ? (
+          <BankTransfers section={detail.bankTransfers} />
+        ) : null}
 
         {detail.books.map((book) => (
           <section key={book.currency} className="space-y-2">

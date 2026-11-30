@@ -51,6 +51,28 @@ export type SettlementPerson = {
   books: { currency: SettlementCurrency; unit: string; balance: number; digits: number }[];
 };
 
+export type BankTransferSplit = {
+  category: string;
+  uah: number;
+  detail: string | null;
+};
+
+export type BankTransferView = {
+  id: string;
+  dateLabel: string;
+  amount: number;
+  splits: BankTransferSplit[];
+  splitTotal: number;
+};
+
+export type BankTransferSection = {
+  payer: string;
+  purpose: string;
+  source: string;
+  transfers: BankTransferView[];
+  total: number;
+};
+
 export type SettlementDetail = {
   slug: string;
   name: string;
@@ -59,6 +81,7 @@ export type SettlementDetail = {
   year: number | "all";
   yearLinks: { year: number | "all"; label: string }[];
   books: SettlementBook[];
+  bankTransfers: BankTransferSection | null;
 };
 
 type GrishRow = {
@@ -235,6 +258,67 @@ function bookFromRows(rows: GrishRow[], currency: SettlementCurrency, year: numb
     accrued: round2(accrued),
     paid: round2(paid),
     balance: round2(running),
+  };
+}
+
+const POZDNYAKOVA_TRANSFERS = [
+  { date: "2026-11-10", amount: 122000, documentNo: "13" },
+  { date: "2026-11-17", amount: 148000, documentNo: "15" },
+  { date: "2026-11-23", amount: 20000, documentNo: "21" },
+] as const;
+
+function uahOfPayment(row: GrishRow): { uah: number; detail: string | null } {
+  if (row.currency === "UAH") return { uah: row.amount, detail: null };
+  const money = row.detail?.match(/([\d\s]+(?:[.,]\d+)?)\s*грн/i);
+  const rate = row.detail?.match(/курс\s*([\d.,]+)/i);
+  const uah = money
+    ? Number(money[1].replace(/\s/g, "").replace(",", "."))
+    : 0;
+  const detail = rate
+    ? `курс ${rate[1].replace(".", ",")} · ${round2(row.amount).toLocaleString("uk-UA", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })} $`
+    : row.detail;
+  return { uah, detail };
+}
+
+/** Bank lumps stay outside the ledger. The book already posts the same cash by category. */
+function grishchenkoBankSection(
+  rows: GrishRow[],
+  year: number | "all"
+): BankTransferSection | null {
+  const transfers = POZDNYAKOVA_TRANSFERS.filter((item) =>
+    year === "all" ? true : item.date.startsWith(`${year}-`)
+  ).map((item) => {
+    const splits = rows
+      .filter((row) => row.side === "payment" && row.entry_date === item.date)
+      .map((row) => {
+        const part = uahOfPayment(row);
+        return {
+          category: row.category,
+          uah: part.uah,
+          detail: part.detail,
+        };
+      })
+      .filter((split) => split.uah > 0);
+    const splitTotal = round2(splits.reduce((sum, split) => sum + split.uah, 0));
+    return {
+      id: item.documentNo,
+      dateLabel: dateLabel(item.date),
+      amount: item.amount,
+      splits,
+      splitTotal,
+    };
+  });
+  if (transfers.length === 0) return null;
+  return {
+    payer: "ФОП Позднякова Анна Сергіївна",
+    purpose:
+      "Оплата за контролери згідно рахунку №260619-1 від 19.06.2026р., без ПДВ",
+    source: "Виписка 01.11.2026–29.11.2026",
+    transfers,
+    total: round2(transfers.reduce((sum, item) => sum + item.amount, 0)),
   };
 }
 
@@ -490,6 +574,7 @@ export async function getSettlementDetail(
         { year: "all", label: "Уся історія" },
       ],
       books: [bookFromRows(rows, "UAH", year), bookFromRows(rows, "USD", year)],
+      bankTransfers: grishchenkoBankSection(rows, year),
     };
   }
   const match = slug.match(/^w-(\d+)$/);
@@ -523,5 +608,6 @@ export async function getSettlementDetail(
         balance: totals.balance,
       },
     ],
+    bankTransfers: null,
   };
 }
