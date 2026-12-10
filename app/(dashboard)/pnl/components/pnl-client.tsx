@@ -1085,7 +1085,7 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
             onChange={(v) => setStaticCosts((s) => ({ ...s, vchasno: num(v) }))}
           />
           <MoneyField
-            label="З/П колцентру"
+            label="З/П колцентру (перенесено в касу Кміть готівка з жовтня)"
             value={staticCosts.salaryCallcenter}
             disabled={staticCosts.accepted}
             onChange={(v) =>
