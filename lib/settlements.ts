@@ -262,11 +262,122 @@ function bookFromRows(rows: GrishRow[], currency: SettlementCurrency, year: numb
   };
 }
 
-const POZDNYAKOVA_TRANSFERS = [
-  { date: "2026-11-10", amount: 122000, documentNo: "13" },
-  { date: "2026-11-17", amount: 148000, documentNo: "15" },
-  { date: "2026-11-23", amount: 20000, documentNo: "21" },
-] as const;
+type SettlementEntryRow = {
+  id: string;
+  slug: string;
+  kind: string;
+  entry_date: string;
+  amount: number;
+  purpose: string | null;
+  document_no: string | null;
+  payer: string | null;
+  source: string | null;
+};
+
+let settlementTablesReady: Promise<void> | null = null;
+
+function ensureSettlementTables() {
+  if (settlementTablesReady) return settlementTablesReady;
+  settlementTablesReady = (async () => {
+    await prismadb.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS settlement_entries (
+        id TEXT PRIMARY KEY,
+        slug TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        entry_date DATE NOT NULL,
+        amount NUMERIC(18,2) NOT NULL,
+        purpose TEXT,
+        document_no TEXT,
+        payer TEXT,
+        source TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await prismadb.$executeRawUnsafe(`
+      CREATE INDEX IF NOT EXISTS settlement_entries_slug_idx
+        ON settlement_entries (slug, entry_date)
+    `);
+    await prismadb.$executeRawUnsafe(`
+      INSERT INTO settlement_entries
+        (id, slug, kind, entry_date, amount, purpose, document_no, payer, source)
+      VALUES
+        (
+          'pozdnyakova-2026-10-05',
+          'pozdnyakov',
+          'payout',
+          DATE '2026-10-05',
+          10000,
+          'Перерахування чистого підприємницького доходу з рахунку ФОП Позднякова Анна Сергіївна',
+          NULL, NULL, NULL
+        ),
+        (
+          'pozdnyakova-2026-11-25',
+          'pozdnyakov',
+          'payout',
+          DATE '2026-11-25',
+          50000,
+          'Перерахування чистого підприємницького доходу з рахунку ФОП Позднякова Анна Сергіївна',
+          NULL, NULL, NULL
+        ),
+        (
+          'pozdnyakova-grishchenko-13',
+          'grishchenko',
+          'bank_transfer',
+          DATE '2026-11-10',
+          122000,
+          'Оплата за контролери згідно рахунку №260619-1 від 19.06.2026р., без ПДВ',
+          '13',
+          'ФОП Позднякова Анна Сергіївна',
+          'Виписка 01.11.2026–29.11.2026'
+        ),
+        (
+          'pozdnyakova-grishchenko-15',
+          'grishchenko',
+          'bank_transfer',
+          DATE '2026-11-17',
+          148000,
+          'Оплата за контролери згідно рахунку №260619-1 від 19.06.2026р., без ПДВ',
+          '15',
+          'ФОП Позднякова Анна Сергіївна',
+          'Виписка 01.11.2026–29.11.2026'
+        ),
+        (
+          'pozdnyakova-grishchenko-21',
+          'grishchenko',
+          'bank_transfer',
+          DATE '2026-11-23',
+          20000,
+          'Оплата за контролери згідно рахунку №260619-1 від 19.06.2026р., без ПДВ',
+          '21',
+          'ФОП Позднякова Анна Сергіївна',
+          'Виписка 01.11.2026–29.11.2026'
+        )
+      ON CONFLICT (id) DO NOTHING
+    `);
+  })().catch((error) => {
+    settlementTablesReady = null;
+    throw error;
+  });
+  return settlementTablesReady;
+}
+
+async function settlementEntries(slug: string, kind: string): Promise<SettlementEntryRow[]> {
+  await ensureSettlementTables();
+  return prismadb.$queryRaw<SettlementEntryRow[]>`
+    SELECT id,
+           slug,
+           kind,
+           to_char(entry_date, 'YYYY-MM-DD') AS entry_date,
+           amount::float8 AS amount,
+           purpose,
+           document_no,
+           payer,
+           source
+    FROM settlement_entries
+    WHERE slug = ${slug} AND kind = ${kind}
+    ORDER BY entry_date, id
+  `;
+}
 
 function uahOfPayment(row: GrishRow): { uah: number; detail: string | null } {
   if (row.currency === "UAH") return { uah: row.amount, detail: null };
@@ -285,15 +396,16 @@ function uahOfPayment(row: GrishRow): { uah: number; detail: string | null } {
 }
 
 /** Bank lumps stay outside the ledger. The book already posts the same cash by category. */
-function grishchenkoBankSection(
+async function grishchenkoBankSection(
   rows: GrishRow[],
   year: number | "all"
-): BankTransferSection | null {
-  const transfers = POZDNYAKOVA_TRANSFERS.filter((item) =>
-    year === "all" ? true : item.date.startsWith(`${year}-`)
-  ).map((item) => {
+): Promise<BankTransferSection | null> {
+  const stored = await settlementEntries("grishchenko", "bank_transfer");
+  const transfers = stored
+    .filter((item) => (year === "all" ? true : item.entry_date.startsWith(`${year}-`)))
+    .map((item) => {
     const splits = rows
-      .filter((row) => row.side === "payment" && row.entry_date === item.date)
+      .filter((row) => row.side === "payment" && row.entry_date === item.entry_date)
       .map((row) => {
         const part = uahOfPayment(row);
         return {
@@ -305,19 +417,19 @@ function grishchenkoBankSection(
       .filter((split) => split.uah > 0);
     const splitTotal = round2(splits.reduce((sum, split) => sum + split.uah, 0));
     return {
-      id: item.documentNo,
-      dateLabel: dateLabel(item.date),
+      id: item.document_no || item.id,
+      dateLabel: dateLabel(item.entry_date),
       amount: item.amount,
       splits,
       splitTotal,
     };
   });
   if (transfers.length === 0) return null;
+  const first = stored[0];
   return {
-    payer: "ФОП Позднякова Анна Сергіївна",
-    purpose:
-      "Оплата за контролери згідно рахунку №260619-1 від 19.06.2026р., без ПДВ",
-    source: "Виписка 01.11.2026–29.11.2026",
+    payer: first?.payer || "ФОП Позднякова Анна Сергіївна",
+    purpose: first?.purpose || "",
+    source: first?.source || "",
     transfers,
     total: round2(transfers.reduce((sum, item) => sum + item.amount, 0)),
   };
@@ -496,40 +608,24 @@ async function employeeLines(year: number) {
   });
 }
 
-const VIKTOR_PAYOUTS = [
-  {
-    id: "pozdnyakova-2026-10-05",
-    date: "2026-10-05",
-    amount: 10000,
-    purpose:
-      "Перерахування чистого підприємницького доходу з рахунку ФОП Позднякова Анна Сергіївна",
-  },
-  {
-    id: "pozdnyakova-2026-11-25",
-    date: "2026-11-25",
-    amount: 50000,
-    purpose:
-      "Перерахування чистого підприємницького доходу з рахунку ФОП Позднякова Анна Сергіївна",
-  },
-] as const;
-
-function viktorBook(year: number | "all"): SettlementBook {
+async function viktorBook(year: number | "all"): Promise<SettlementBook> {
+  const stored = await settlementEntries("pozdnyakov", "payout");
   let running = 0;
-  const lines: LedgerLine[] = VIKTOR_PAYOUTS.filter((item) =>
-    year === "all" ? true : item.date.startsWith(`${year}-`)
-  ).map((item) => {
-    running = round2(running - item.amount);
-    return {
-      id: item.id,
-      dateLabel: dateLabel(item.date),
-      monthKey: item.date.slice(0, 7),
-      monthLabel: monthTitle(item.date.slice(0, 7)),
-      accrual: 0,
-      payout: item.amount,
-      purpose: item.purpose,
-      balance: running,
-    };
-  });
+  const lines: LedgerLine[] = stored
+    .filter((item) => (year === "all" ? true : item.entry_date.startsWith(`${year}-`)))
+    .map((item) => {
+      running = round2(running - item.amount);
+      return {
+        id: item.id,
+        dateLabel: dateLabel(item.entry_date),
+        monthKey: item.entry_date.slice(0, 7),
+        monthLabel: monthTitle(item.entry_date.slice(0, 7)),
+        accrual: 0,
+        payout: item.amount,
+        purpose: item.purpose || "",
+        balance: running,
+      };
+    });
   const totals = sumLines(lines);
   return {
     currency: "UAH",
@@ -602,7 +698,7 @@ export async function listSettlementPeople(year = currentYear()): Promise<{
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "uk"));
-  const viktor = viktorBook("all");
+  const viktor = await viktorBook("all");
   const pozdnyakov: SettlementPerson = {
     slug: "pozdnyakov",
     name: "Поздняков Віктор",
@@ -638,7 +734,7 @@ export async function getSettlementDetail(
         { year: "all", label: "Уся історія" },
       ],
       books: [bookFromRows(rows, "UAH", year), bookFromRows(rows, "USD", year)],
-      bankTransfers: grishchenkoBankSection(rows, year),
+      bankTransfers: await grishchenkoBankSection(rows, year),
     };
   }
   if (slug === "pozdnyakov") {
@@ -653,7 +749,7 @@ export async function getSettlementDetail(
         { year: now, label: String(now) },
         { year: "all", label: "Уся історія" },
       ],
-      books: [viktorBook(year)],
+      books: [await viktorBook(year)],
       bankTransfers: null,
       balanceCaption: "видано, у фінзвіт не входить",
     };
