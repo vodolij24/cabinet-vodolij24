@@ -504,6 +504,13 @@ const VIKTOR_PAYOUTS = [
     purpose:
       "Перерахування чистого підприємницького доходу з рахунку ФОП Позднякова Анна Сергіївна",
   },
+  {
+    id: "pozdnyakova-2026-11-25",
+    date: "2026-11-25",
+    amount: 50000,
+    purpose:
+      "Перерахування чистого підприємницького доходу з рахунку ФОП Позднякова Анна Сергіївна",
+  },
 ] as const;
 
 function viktorBook(year: number | "all"): SettlementBook {
