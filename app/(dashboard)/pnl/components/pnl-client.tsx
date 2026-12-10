@@ -26,6 +26,7 @@ import type {
   PnlBnCosts,
   PnlKmitKasaCosts,
   PnlPage,
+  PnlPozdnyakovaBnCosts,
   PnlTerebenetsKasaCosts,
 } from "@/lib/pnl-types";
 import type {
@@ -399,6 +400,22 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
         hint: "безготівка · витрата",
       },
       {
+        label: "Позднякова · запчастини",
+        amount: pozdnyakovaBnCosts.parts,
+        hint: "безготівка · витрата",
+      },
+      {
+        label: "Позднякова · поточні витрати",
+        amount: pozdnyakovaBnCosts.currentExpenses,
+        hint: "безготівка · витрата",
+      },
+      {
+        label: "Позднякова · рух коштів",
+        amount: pozdnyakovaBnCosts.cashMovement,
+        hint: "безготівка · не входить у прибуток",
+        skipSum: true,
+      },
+      {
         label: "Кміть · комунальні",
         amount: kmitBnCosts.utilities,
         hint: "безготівка · витрата",
@@ -664,7 +681,7 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
 
       <BnCostBlock
         title="Безготівка Позднякова"
-        hint="Витрати з рахунку ФОП. Входять у зелений прибуток."
+        hint="Витрати з рахунку ФОП. Входять у зелений прибуток, крім «Рух коштів»."
         costs={pozdnyakovaBnCosts}
         busy={busy === "pozdnyakovaBnCosts"}
         onChange={setPozdnyakovaBnCosts}
@@ -1421,7 +1438,7 @@ function BalanceTable({
   );
 }
 
-function BnCostBlock({
+function BnCostBlock<T extends PnlBnCosts>({
   title,
   hint,
   costs,
@@ -1433,14 +1450,21 @@ function BnCostBlock({
 }: {
   title: string;
   hint: string;
-  costs: PnlBnCosts;
+  costs: T;
   busy: boolean;
-  onChange: (next: PnlBnCosts) => void;
+  onChange: (next: T) => void;
   onSave: () => void;
   onAccept: () => void;
   onEdit: () => void;
 }) {
   const locked = costs.accepted;
+  const pozd = (
+    "parts" in costs &&
+    "currentExpenses" in costs &&
+    "cashMovement" in costs
+      ? costs
+      : null
+  ) as PnlPozdnyakovaBnCosts | null;
   return (
     <section className="rounded-xl border bg-card p-4 shadow-sm">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -1487,6 +1511,34 @@ function BnCostBlock({
           disabled={locked}
           onChange={(v) => onChange({ ...costs, other: num(v) })}
         />
+        {pozd ? (
+          <>
+            <MoneyField
+              label="Запчастини"
+              value={pozd.parts}
+              disabled={locked}
+              onChange={(v) =>
+                onChange({ ...costs, parts: num(v) } as T)
+              }
+            />
+            <MoneyField
+              label="Поточні витрати"
+              value={pozd.currentExpenses}
+              disabled={locked}
+              onChange={(v) =>
+                onChange({ ...costs, currentExpenses: num(v) } as T)
+              }
+            />
+            <MoneyField
+              label="Рух коштів (довідково)"
+              value={pozd.cashMovement}
+              disabled={locked}
+              onChange={(v) =>
+                onChange({ ...costs, cashMovement: num(v) } as T)
+              }
+            />
+          </>
+        ) : null}
       </div>
     </section>
   );

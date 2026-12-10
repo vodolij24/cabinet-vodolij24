@@ -82,6 +82,7 @@ export type SettlementDetail = {
   yearLinks: { year: number | "all"; label: string }[];
   books: SettlementBook[];
   bankTransfers: BankTransferSection | null;
+  balanceCaption?: string;
 };
 
 type GrishRow = {
@@ -495,6 +496,46 @@ async function employeeLines(year: number) {
   });
 }
 
+const VIKTOR_PAYOUTS = [
+  {
+    id: "pozdnyakova-2026-10-05",
+    date: "2026-10-05",
+    amount: 10000,
+    purpose:
+      "Перерахування чистого підприємницького доходу з рахунку ФОП Позднякова Анна Сергіївна",
+  },
+] as const;
+
+function viktorBook(year: number | "all"): SettlementBook {
+  let running = 0;
+  const lines: LedgerLine[] = VIKTOR_PAYOUTS.filter((item) =>
+    year === "all" ? true : item.date.startsWith(`${year}-`)
+  ).map((item) => {
+    running = round2(running - item.amount);
+    return {
+      id: item.id,
+      dateLabel: dateLabel(item.date),
+      monthKey: item.date.slice(0, 7),
+      monthLabel: monthTitle(item.date.slice(0, 7)),
+      accrual: 0,
+      payout: item.amount,
+      purpose: item.purpose,
+      balance: running,
+    };
+  });
+  const totals = sumLines(lines);
+  return {
+    currency: "UAH",
+    digits: 2,
+    unit: "грн",
+    opening: 0,
+    lines,
+    accrued: totals.accrued,
+    paid: totals.paid,
+    balance: lines.length ? lines[lines.length - 1].balance : 0,
+  };
+}
+
 function sumLines(lines: LedgerLine[]) {
   let accrued = 0;
   let paid = 0;
@@ -508,6 +549,7 @@ function sumLines(lines: LedgerLine[]) {
 
 export async function listSettlementPeople(year = currentYear()): Promise<{
   grishchenko: SettlementPerson | null;
+  pozdnyakov: SettlementPerson;
   employees: SettlementPerson[];
   year: number;
 }> {
@@ -553,7 +595,22 @@ export async function listSettlementPeople(year = currentYear()): Promise<{
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "uk"));
-  return { grishchenko, employees, year };
+  const viktor = viktorBook("all");
+  const pozdnyakov: SettlementPerson = {
+    slug: "pozdnyakov",
+    name: "Поздняков Віктор",
+    kind: "counterparty",
+    hint: "Видача з ФОП Позднякової, не витрата",
+    books: [
+      {
+        currency: viktor.currency,
+        unit: viktor.unit,
+        balance: viktor.balance,
+        digits: viktor.digits,
+      },
+    ],
+  };
+  return { grishchenko, pozdnyakov, employees, year };
 }
 
 export async function getSettlementDetail(
@@ -575,6 +632,23 @@ export async function getSettlementDetail(
       ],
       books: [bookFromRows(rows, "UAH", year), bookFromRows(rows, "USD", year)],
       bankTransfers: grishchenkoBankSection(rows, year),
+    };
+  }
+  if (slug === "pozdnyakov") {
+    const now = currentYear();
+    return {
+      slug,
+      name: "Поздняков Віктор",
+      kind: "counterparty",
+      hint: "Видача з рахунку ФОП Позднякової Анни Сергіївни. У витрати фінзвіту не входить.",
+      year,
+      yearLinks: [
+        { year: now, label: String(now) },
+        { year: "all", label: "Уся історія" },
+      ],
+      books: [viktorBook(year)],
+      bankTransfers: null,
+      balanceCaption: "видано, у фінзвіт не входить",
     };
   }
   const match = slug.match(/^w-(\d+)$/);

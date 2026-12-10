@@ -19,6 +19,7 @@ import type {
   PnlChannelValues,
   PnlManualValues,
   PnlPage,
+  PnlPozdnyakovaBnValues,
   PnlSheetSlot,
   PnlStaticValues,
   PnlKmitKasaValues,
@@ -31,6 +32,7 @@ export type {
   PnlKmitKasaValues,
   PnlManualValues,
   PnlPage,
+  PnlPozdnyakovaBnValues,
   PnlSheetSlot,
   PnlStaticValues,
   PnlTerebenetsKasaValues,
@@ -56,6 +58,9 @@ type PnlRow = {
   pozdnyakova_bn_taxes: unknown;
   pozdnyakova_bn_bank_fee: unknown;
   pozdnyakova_bn_other: unknown;
+  pozdnyakova_bn_parts: unknown;
+  pozdnyakova_bn_current: unknown;
+  pozdnyakova_bn_movement: unknown;
   pozdnyakova_bn_costs_accepted_at: Date | null;
   terebenets_kasa_utilities: unknown;
   terebenets_kasa_rent: unknown;
@@ -221,6 +226,9 @@ export async function ensurePnlTable() {
       ADD COLUMN IF NOT EXISTS pozdnyakova_bn_taxes DOUBLE PRECISION NOT NULL DEFAULT 0,
       ADD COLUMN IF NOT EXISTS pozdnyakova_bn_bank_fee DOUBLE PRECISION NOT NULL DEFAULT 0,
       ADD COLUMN IF NOT EXISTS pozdnyakova_bn_other DOUBLE PRECISION NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS pozdnyakova_bn_parts DOUBLE PRECISION NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS pozdnyakova_bn_current DOUBLE PRECISION NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS pozdnyakova_bn_movement DOUBLE PRECISION NOT NULL DEFAULT 0,
       ADD COLUMN IF NOT EXISTS pozdnyakova_bn_costs_accepted_at TIMESTAMPTZ,
       ADD COLUMN IF NOT EXISTS terebenets_kasa_utilities DOUBLE PRECISION NOT NULL DEFAULT 0,
       ADD COLUMN IF NOT EXISTS terebenets_kasa_rent DOUBLE PRECISION NOT NULL DEFAULT 0,
@@ -401,6 +409,34 @@ function bnCostsTotal(c: {
   return round2(c.utilities + c.rent + c.taxes + c.bankFee + c.other);
 }
 
+function pozdnyakovaBnFromRow(row: PnlRow | null) {
+  return {
+    ...bnCostsFromRow(
+      row?.pozdnyakova_bn_utilities,
+      row?.pozdnyakova_bn_rent,
+      row?.pozdnyakova_bn_taxes,
+      row?.pozdnyakova_bn_bank_fee,
+      row?.pozdnyakova_bn_other,
+      row?.pozdnyakova_bn_costs_accepted_at
+    ),
+    parts: moneyOr(row?.pozdnyakova_bn_parts),
+    currentExpenses: moneyOr(row?.pozdnyakova_bn_current),
+    cashMovement: moneyOr(row?.pozdnyakova_bn_movement),
+  };
+}
+
+function pozdnyakovaBnTotal(c: {
+  utilities: number;
+  rent: number;
+  taxes: number;
+  bankFee: number;
+  other: number;
+  parts: number;
+  currentExpenses: number;
+}) {
+  return round2(bnCostsTotal(c) + c.parts + c.currentExpenses);
+}
+
 function terebenetsKasaFromRow(row: PnlRow | null) {
   return {
     utilities: moneyOr(row?.terebenets_kasa_utilities),
@@ -543,14 +579,7 @@ function mapPage(
     row?.kmit_bn_other,
     row?.kmit_bn_costs_accepted_at
   );
-  const pozdnyakovaBnCosts = bnCostsFromRow(
-    row?.pozdnyakova_bn_utilities,
-    row?.pozdnyakova_bn_rent,
-    row?.pozdnyakova_bn_taxes,
-    row?.pozdnyakova_bn_bank_fee,
-    row?.pozdnyakova_bn_other,
-    row?.pozdnyakova_bn_costs_accepted_at
-  );
+  const pozdnyakovaBnCosts = pozdnyakovaBnFromRow(row);
   const terebenetsKasaCosts = terebenetsKasaFromRow(row);
   const kmitKasaCosts = kmitKasaFromRow(row);
   const techDirectorBonus = {
@@ -594,7 +623,7 @@ function mapPage(
       utilities +
       taxes +
       bnCostsTotal(kmitBnCosts) +
-      bnCostsTotal(pozdnyakovaBnCosts) +
+      pozdnyakovaBnTotal(pozdnyakovaBnCosts) +
       terebenetsKasaTotal(terebenetsKasaCosts) +
       kmitKasaTotal(kmitKasaCosts) +
       techDirectorBonus.amount +
@@ -762,7 +791,7 @@ export async function savePnlChannels(
 export async function savePnlBnCosts(
   periodKey: string,
   who: "kmit" | "pozdnyakova",
-  values: PnlBnCostValues,
+  values: PnlBnCostValues | PnlPozdnyakovaBnValues,
   action: "save" | "accept" | "edit"
 ) {
   await ensurePnlRow(periodKey);
@@ -801,36 +830,46 @@ export async function savePnlBnCosts(
               WHERE period_key = ${periodKey}`;
     await acceptedSql;
   } else {
+    const pozd = values as PnlPozdnyakovaBnValues;
     const acceptedSql =
       action === "accept"
         ? prismadb.$executeRaw`
             UPDATE monthly_pnl SET
-              pozdnyakova_bn_utilities = ${values.utilities},
-              pozdnyakova_bn_rent = ${values.rent},
-              pozdnyakova_bn_taxes = ${values.taxes},
-              pozdnyakova_bn_bank_fee = ${values.bankFee},
-              pozdnyakova_bn_other = ${values.other},
+              pozdnyakova_bn_utilities = ${pozd.utilities},
+              pozdnyakova_bn_rent = ${pozd.rent},
+              pozdnyakova_bn_taxes = ${pozd.taxes},
+              pozdnyakova_bn_bank_fee = ${pozd.bankFee},
+              pozdnyakova_bn_other = ${pozd.other},
+              pozdnyakova_bn_parts = ${pozd.parts},
+              pozdnyakova_bn_current = ${pozd.currentExpenses},
+              pozdnyakova_bn_movement = ${pozd.cashMovement},
               pozdnyakova_bn_costs_accepted_at = NOW(),
               updated_at = NOW()
             WHERE period_key = ${periodKey}`
         : action === "edit"
           ? prismadb.$executeRaw`
               UPDATE monthly_pnl SET
-                pozdnyakova_bn_utilities = ${values.utilities},
-                pozdnyakova_bn_rent = ${values.rent},
-                pozdnyakova_bn_taxes = ${values.taxes},
-                pozdnyakova_bn_bank_fee = ${values.bankFee},
-                pozdnyakova_bn_other = ${values.other},
+                pozdnyakova_bn_utilities = ${pozd.utilities},
+                pozdnyakova_bn_rent = ${pozd.rent},
+                pozdnyakova_bn_taxes = ${pozd.taxes},
+                pozdnyakova_bn_bank_fee = ${pozd.bankFee},
+                pozdnyakova_bn_other = ${pozd.other},
+                pozdnyakova_bn_parts = ${pozd.parts},
+                pozdnyakova_bn_current = ${pozd.currentExpenses},
+                pozdnyakova_bn_movement = ${pozd.cashMovement},
                 pozdnyakova_bn_costs_accepted_at = NULL,
                 updated_at = NOW()
               WHERE period_key = ${periodKey}`
           : prismadb.$executeRaw`
               UPDATE monthly_pnl SET
-                pozdnyakova_bn_utilities = ${values.utilities},
-                pozdnyakova_bn_rent = ${values.rent},
-                pozdnyakova_bn_taxes = ${values.taxes},
-                pozdnyakova_bn_bank_fee = ${values.bankFee},
-                pozdnyakova_bn_other = ${values.other},
+                pozdnyakova_bn_utilities = ${pozd.utilities},
+                pozdnyakova_bn_rent = ${pozd.rent},
+                pozdnyakova_bn_taxes = ${pozd.taxes},
+                pozdnyakova_bn_bank_fee = ${pozd.bankFee},
+                pozdnyakova_bn_other = ${pozd.other},
+                pozdnyakova_bn_parts = ${pozd.parts},
+                pozdnyakova_bn_current = ${pozd.currentExpenses},
+                pozdnyakova_bn_movement = ${pozd.cashMovement},
                 updated_at = NOW()
               WHERE period_key = ${periodKey}`;
     await acceptedSql;

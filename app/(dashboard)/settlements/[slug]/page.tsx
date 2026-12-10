@@ -31,7 +31,10 @@ export default async function SettlementDetailPage({
   await requireApprovedAccess();
   const { slug } = await params;
   const sp = await searchParams;
-  const year = parseSettlementYear(sp.year, slug === "grishchenko");
+  const year = parseSettlementYear(
+    sp.year,
+    slug === "grishchenko" || slug === "pozdnyakov"
+  );
   const detail = await getSettlementDetail(slug, year).catch(() => null);
   if (!detail) notFound();
 
@@ -61,11 +64,13 @@ export default async function SettlementDetailPage({
                     {money(book.balance, book.unit, book.digits)}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {detail.kind === "employee"
-                      ? "нараховано за рік"
-                      : book.currency === "UAH"
-                        ? "борг у гривнях"
-                        : "борг у доларах"}
+                    {detail.balanceCaption
+                      ? detail.balanceCaption
+                      : detail.kind === "employee"
+                        ? "нараховано за рік"
+                        : book.currency === "UAH"
+                          ? "борг у гривнях"
+                          : "борг у доларах"}
                   </div>
                 </div>
               ))}

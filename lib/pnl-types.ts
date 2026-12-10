@@ -64,7 +64,7 @@ export type PnlPage = {
     acceptedAt: string | null;
   };
   kmitBnCosts: PnlBnCosts;
-  pozdnyakovaBnCosts: PnlBnCosts;
+  pozdnyakovaBnCosts: PnlPozdnyakovaBnCosts;
   terebenetsKasaCosts: PnlTerebenetsKasaCosts;
   kmitKasaCosts: PnlKmitKasaCosts;
   techDirectorBonus: {
@@ -92,6 +92,17 @@ export type PnlBnCostValues = {
 };
 
 export type PnlBnCosts = PnlBnCostValues & {
+  accepted: boolean;
+  acceptedAt: string | null;
+};
+
+export type PnlPozdnyakovaBnValues = PnlBnCostValues & {
+  parts: number;
+  currentExpenses: number;
+  cashMovement: number;
+};
+
+export type PnlPozdnyakovaBnCosts = PnlPozdnyakovaBnValues & {
   accepted: boolean;
   acceptedAt: string | null;
 };

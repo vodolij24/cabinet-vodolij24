@@ -17,7 +17,7 @@ function money(amount: number, unit: string, digits: number) {
 
 export default async function SettlementsPage() {
   await requireApprovedAccess();
-  const { grishchenko, employees, year } = await listSettlementPeople();
+  const { grishchenko, pozdnyakov, employees, year } = await listSettlementPeople();
 
   return (
     <div className="flex-col">
@@ -51,6 +51,24 @@ export default async function SettlementsPage() {
             Журнал Грищенка зараз не прочитався.
           </p>
         )}
+
+        <Link
+          href={`/settlements/${pozdnyakov.slug}`}
+          className="flex flex-wrap items-center justify-between gap-4 rounded-lg border px-4 py-4 hover:bg-muted/40"
+        >
+          <div>
+            <div className="text-lg font-semibold">{pozdnyakov.name}</div>
+            <div className="text-sm text-muted-foreground">{pozdnyakov.hint}</div>
+          </div>
+          <div className="text-right">
+            {pozdnyakov.books.map((book) => (
+              <div key={book.currency} className="text-lg font-semibold tabular-nums">
+                {money(book.balance, book.unit, book.digits)}
+              </div>
+            ))}
+            <div className="text-xs text-muted-foreground">видано з ФОП</div>
+          </div>
+        </Link>
 
         <section className="space-y-2">
           <h3 className="text-sm font-medium text-muted-foreground">

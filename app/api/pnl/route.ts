@@ -16,6 +16,7 @@ import {
   savePnlTechDirectorBonus,
   type PnlBnCostValues,
   type PnlChannelValues,
+  type PnlPozdnyakovaBnValues,
   type PnlKmitKasaValues,
   type PnlManualValues,
   type PnlStaticValues,
@@ -104,12 +105,20 @@ export async function PATCH(req: Request) {
       if (Object.values(values).some((n) => n < 0)) {
         return new NextResponse("Некоректна сума", { status: 400 });
       }
-      const data = await savePnlBnCosts(
-        periodKey,
-        section === "kmitBnCosts" ? "kmit" : "pozdnyakova",
-        values,
-        action
-      );
+      if (section === "pozdnyakovaBnCosts") {
+        const pozd: PnlPozdnyakovaBnValues = {
+          ...values,
+          parts: moneyField(body, "parts") ?? -1,
+          currentExpenses: moneyField(body, "currentExpenses") ?? -1,
+          cashMovement: moneyField(body, "cashMovement") ?? -1,
+        };
+        if (pozd.parts < 0 || pozd.currentExpenses < 0 || pozd.cashMovement < 0) {
+          return new NextResponse("Некоректна сума", { status: 400 });
+        }
+        const data = await savePnlBnCosts(periodKey, "pozdnyakova", pozd, action);
+        return NextResponse.json(data);
+      }
+      const data = await savePnlBnCosts(periodKey, "kmit", values, action);
       return NextResponse.json(data);
     }
 
