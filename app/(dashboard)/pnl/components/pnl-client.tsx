@@ -309,12 +309,6 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
         hint: "З/П техдір + премія",
       },
       {
-        label: "Загальна оренда",
-        amount: manual.rentTotal + pc.rent,
-        hint: pc.rent > 0 ? "вручну + календар" : "вручну",
-      },
-      ...calendarBalLines(pc, "rent"),
-      {
         label: "З/П Володимир склад",
         amount: manual.salaryVolodymyr,
         hint: "вручну",
@@ -816,12 +810,6 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
             value={manual.otherIncome}
             disabled={manual.accepted}
             onChange={(v) => setManual((s) => ({ ...s, otherIncome: num(v) }))}
-          />
-          <MoneyField
-            label="Загальна оренда"
-            value={manual.rentTotal}
-            disabled={manual.accepted}
-            onChange={(v) => setManual((s) => ({ ...s, rentTotal: num(v) }))}
           />
           <MoneyField
             label="З/П Володимир склад"
