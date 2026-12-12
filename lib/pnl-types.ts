@@ -60,6 +60,8 @@ export type PnlPage = {
     salaryTechdir: number;
     salaryFinmanager: number;
     salaryOlena: number;
+    salaryVolodymyr: number;
+    marketing: number;
     accepted: boolean;
     acceptedAt: string | null;
   };
@@ -168,4 +170,6 @@ export type PnlStaticValues = {
   salaryTechdir: number;
   salaryFinmanager: number;
   salaryOlena: number;
+  salaryVolodymyr: number;
+  marketing: number;
 };

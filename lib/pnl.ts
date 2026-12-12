@@ -525,6 +525,8 @@ function mapPage(
     salaryTechdir: moneyOr(row?.salary_techdir, d.salaryTechdir),
     salaryFinmanager: moneyOr(row?.salary_finmanager, d.salaryFinmanager),
     salaryOlena: moneyOr(row?.salary_olena, d.salaryOlena),
+    salaryVolodymyr: moneyOr(row?.salary_volodymyr),
+    marketing: moneyOr(row?.marketing),
     accepted: row?.static_accepted_at != null,
     acceptedAt: isoOrNull(row?.static_accepted_at ?? null),
   };
@@ -681,12 +683,10 @@ export async function savePnlManual(
           UPDATE monthly_pnl SET
             other_income = ${values.otherIncome},
             rent_total = ${values.rentTotal},
-            salary_volodymyr = ${values.salaryVolodymyr},
             salary_terebenets = ${values.salaryTerebenets},
             salary_dudar = ${values.salaryDudar},
             salary_olena_manual = ${values.salaryOlenaManual},
             salary_sklad = ${values.salarySklad},
-            marketing = ${values.marketing},
             sim_cards = ${values.simCards},
             kmit_fuel = ${values.fuelKmit},
             kmit_current = ${values.currentKmit},
@@ -698,12 +698,10 @@ export async function savePnlManual(
             UPDATE monthly_pnl SET
               other_income = ${values.otherIncome},
               rent_total = ${values.rentTotal},
-              salary_volodymyr = ${values.salaryVolodymyr},
               salary_terebenets = ${values.salaryTerebenets},
               salary_dudar = ${values.salaryDudar},
               salary_olena_manual = ${values.salaryOlenaManual},
               salary_sklad = ${values.salarySklad},
-              marketing = ${values.marketing},
               sim_cards = ${values.simCards},
               kmit_fuel = ${values.fuelKmit},
               kmit_current = ${values.currentKmit},
@@ -714,12 +712,10 @@ export async function savePnlManual(
             UPDATE monthly_pnl SET
               other_income = ${values.otherIncome},
               rent_total = ${values.rentTotal},
-              salary_volodymyr = ${values.salaryVolodymyr},
               salary_terebenets = ${values.salaryTerebenets},
               salary_dudar = ${values.salaryDudar},
               salary_olena_manual = ${values.salaryOlenaManual},
               salary_sklad = ${values.salarySklad},
-              marketing = ${values.marketing},
               sim_cards = ${values.simCards},
               kmit_fuel = ${values.fuelKmit},
               kmit_current = ${values.currentKmit},
@@ -1008,6 +1004,8 @@ export async function savePnlStatic(
             salary_techdir = ${values.salaryTechdir},
             salary_finmanager = ${values.salaryFinmanager},
             salary_olena = ${values.salaryOlena},
+            salary_volodymyr = ${values.salaryVolodymyr},
+            marketing = ${values.marketing},
             static_accepted_at = NOW(),
             updated_at = NOW()
           WHERE period_key = ${periodKey}`
@@ -1021,6 +1019,8 @@ export async function savePnlStatic(
               salary_techdir = ${values.salaryTechdir},
               salary_finmanager = ${values.salaryFinmanager},
               salary_olena = ${values.salaryOlena},
+              salary_volodymyr = ${values.salaryVolodymyr},
+              marketing = ${values.marketing},
               static_accepted_at = NULL,
               updated_at = NOW()
             WHERE period_key = ${periodKey}`
@@ -1033,6 +1033,8 @@ export async function savePnlStatic(
               salary_techdir = ${values.salaryTechdir},
               salary_finmanager = ${values.salaryFinmanager},
               salary_olena = ${values.salaryOlena},
+              salary_volodymyr = ${values.salaryVolodymyr},
+              marketing = ${values.marketing},
               updated_at = NOW()
             WHERE period_key = ${periodKey}`;
   await acceptedSql;

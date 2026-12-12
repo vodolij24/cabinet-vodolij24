@@ -192,6 +192,8 @@ export async function PATCH(req: Request) {
         salaryTechdir: moneyField(body, "salaryTechdir") ?? -1,
         salaryFinmanager: moneyField(body, "salaryFinmanager") ?? -1,
         salaryOlena: moneyField(body, "salaryOlena") ?? -1,
+        salaryVolodymyr: moneyField(body, "salaryVolodymyr") ?? -1,
+        marketing: moneyField(body, "marketing") ?? -1,
       };
       if (Object.values(values).some((n) => n < 0)) {
         return new NextResponse("Некоректна сума", { status: 400 });

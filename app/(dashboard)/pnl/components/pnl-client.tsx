@@ -161,7 +161,6 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
     initial.terebenetsKasaCosts
   );
   const [kmitKasaCosts, setKmitKasaCosts] = useState(initial.kmitKasaCosts);
-  const [manual, setManual] = useState(initial.manual);
   const [staticCosts, setStaticCosts] = useState(initial.staticCosts);
   const [sheetDraft, setSheetDraft] = useState(initial.sheets);
   const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -173,7 +172,6 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
     setPozdnyakovaBnCosts(initial.pozdnyakovaBnCosts);
     setTerebenetsKasaCosts(initial.terebenetsKasaCosts);
     setKmitKasaCosts(initial.kmitKasaCosts);
-    setManual(initial.manual);
     setStaticCosts(initial.staticCosts);
     setSheetDraft(initial.sheets);
   }, [initial]);
@@ -191,7 +189,6 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
       setPozdnyakovaBnCosts(next.pozdnyakovaBnCosts);
       setTerebenetsKasaCosts(next.terebenetsKasaCosts);
       setKmitKasaCosts(next.kmitKasaCosts);
-      setManual(next.manual);
       setStaticCosts(next.staticCosts);
       setSheetDraft(next.sheets);
       toast.success(
@@ -250,7 +247,6 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
         amount: data.computed.cashlessRevenue,
         hint: "автомати · БД",
       },
-      { label: "Інші доходи", amount: manual.otherIncome, hint: "вручну" },
     ];
     const expenses: BalLine[] = [
       {
@@ -308,22 +304,6 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
         amount: data.opsDirectorSalary.amount,
         hint: "З/П техдір + премія",
       },
-      {
-        label: "З/П Володимир склад",
-        amount: manual.salaryVolodymyr,
-        hint: "вручну",
-      },
-      {
-        label: "З/П Теребинець",
-        amount: manual.salaryTerebenets,
-        hint: "вручну",
-      },
-      { label: "Маркетинг", amount: manual.marketing, hint: "вручну" },
-      {
-        label: "Сімкарти автомати + підтримка",
-        amount: manual.simCards,
-        hint: "вручну",
-      },
       { label: "Амортизація авто", amount: staticCosts.amortAuto },
       { label: "Витрати фільтра", amount: staticCosts.filterCost },
       { label: "Вчасно", amount: staticCosts.vchasno },
@@ -331,6 +311,8 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
       { label: "З/П техдір", amount: staticCosts.salaryTechdir },
       { label: "З/П фін менеджер", amount: staticCosts.salaryFinmanager },
       { label: "З/П лічильники Олена", amount: staticCosts.salaryOlena },
+      { label: "З/П Володимир склад", amount: staticCosts.salaryVolodymyr },
+      { label: "Маркетинг", amount: staticCosts.marketing },
       {
         label: PNL_SHEET_LABELS.utilities,
         amount: (sheetDraft.utilities.amount ?? 0) + pc.utilities,
@@ -513,7 +495,7 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
       expenseTotal,
       profit: round2(incomeTotal - expenseTotal),
     };
-  }, [data.computed, data.techDirectorBonus, data.opsDirectorSalary, manual, staticCosts, sheetDraft, kmitBnCosts, pozdnyakovaBnCosts, terebenetsKasaCosts, kmitKasaCosts]);
+  }, [data.computed, data.techDirectorBonus, data.opsDirectorSalary, staticCosts, sheetDraft, kmitBnCosts, pozdnyakovaBnCosts, terebenetsKasaCosts, kmitKasaCosts]);
 
   const profit = live.profit;
   const actualIncome = round2(
@@ -785,64 +767,6 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
       />
 
       <section className="rounded-xl border bg-card p-4 shadow-sm">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-medium">Ручні суми</h3>
-          <FormActions
-            accepted={manual.accepted}
-            busy={busy === "manual"}
-            onSave={() =>
-              void patch({ section: "manual", action: "save", ...manual }, "manual")
-            }
-            onAccept={() =>
-              void patch(
-                { section: "manual", action: "accept", ...manual },
-                "manual"
-              )
-            }
-            onEdit={() =>
-              void patch({ section: "manual", action: "edit", ...manual }, "manual")
-            }
-          />
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <MoneyField
-            label="Інші доходи"
-            value={manual.otherIncome}
-            disabled={manual.accepted}
-            onChange={(v) => setManual((s) => ({ ...s, otherIncome: num(v) }))}
-          />
-          <MoneyField
-            label="З/П Володимир склад"
-            value={manual.salaryVolodymyr}
-            disabled={manual.accepted}
-            onChange={(v) =>
-              setManual((s) => ({ ...s, salaryVolodymyr: num(v) }))
-            }
-          />
-          <MoneyField
-            label="З/П Теребинець"
-            value={manual.salaryTerebenets}
-            disabled={manual.accepted}
-            onChange={(v) =>
-              setManual((s) => ({ ...s, salaryTerebenets: num(v) }))
-            }
-          />
-          <MoneyField
-            label="Маркетинг"
-            value={manual.marketing}
-            disabled={manual.accepted}
-            onChange={(v) => setManual((s) => ({ ...s, marketing: num(v) }))}
-          />
-          <MoneyField
-            label="Сімкарти автомати + підтримка"
-            value={manual.simCards}
-            disabled={manual.accepted}
-            onChange={(v) => setManual((s) => ({ ...s, simCards: num(v) }))}
-          />
-        </div>
-      </section>
-
-      <section className="rounded-xl border bg-card p-4 shadow-sm">
         <h3 className="mb-2 font-medium">З бази кабінету</h3>
         <Line label="Паливо" value={data.computed.fuel} hint="Витрати техніків" />
         <Line
@@ -1041,6 +965,22 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
             disabled={staticCosts.accepted}
             onChange={(v) =>
               setStaticCosts((s) => ({ ...s, salaryOlena: num(v) }))
+            }
+          />
+          <MoneyField
+            label="З/П Володимир склад"
+            value={staticCosts.salaryVolodymyr}
+            disabled={staticCosts.accepted}
+            onChange={(v) =>
+              setStaticCosts((s) => ({ ...s, salaryVolodymyr: num(v) }))
+            }
+          />
+          <MoneyField
+            label="Маркетинг"
+            value={staticCosts.marketing}
+            disabled={staticCosts.accepted}
+            onChange={(v) =>
+              setStaticCosts((s) => ({ ...s, marketing: num(v) }))
             }
           />
         </div>
