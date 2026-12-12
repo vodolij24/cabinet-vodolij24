@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import { toast } from "react-hot-toast";
@@ -949,19 +949,34 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
   );
 }
 
+function groupBalLines(rows: BalLine[]) {
+  const groups: { row: BalLine; children: BalLine[] }[] = [];
+  for (const row of rows) {
+    if (row.indent && groups.length > 0) {
+      groups[groups.length - 1].children.push(row);
+    } else {
+      groups.push({ row, children: [] });
+    }
+  }
+  return groups;
+}
+
 function BalanceColumn({
   title,
   totalLabel,
   rows,
   total,
   tone,
+  hideZero = false,
 }: {
   title: string;
   totalLabel: string;
   rows: BalLine[];
   total: number;
   tone: "income" | "expense";
+  hideZero?: boolean;
 }) {
+  const [openKeys, setOpenKeys] = useState<Record<string, boolean>>({});
   const head =
     tone === "income"
       ? "bg-emerald-600 text-white"
@@ -979,39 +994,90 @@ function BalanceColumn({
       ? "text-emerald-700 dark:text-emerald-300"
       : "text-rose-700 dark:text-rose-300";
 
+  const visible = groupBalLines(rows).flatMap((group, index) => {
+    const children = hideZero
+      ? group.children.filter((child) => child.amount !== 0)
+      : group.children;
+    const parentVisible =
+      !hideZero || group.row.amount !== 0 || children.length > 0;
+    if (!parentVisible) return [];
+    return [{ ...group, children, key: `${index}-${group.row.label}` }];
+  });
+
   return (
     <div className={`overflow-hidden rounded-xl border ${wrap}`}>
       <div className={`px-4 py-2.5 text-sm font-semibold ${head}`}>{title}</div>
       <table className="w-full text-sm">
         <tbody>
-          {rows.map((row, i) => (
-            <tr
-              key={`${row.label}-${i}`}
-              className={
-                row.indent
-                  ? "bg-muted/30 text-muted-foreground"
-                  : "odd:bg-background even:bg-muted/20"
-              }
-            >
-              <td
-                className={`py-1.5 pr-2 ${row.indent ? "pl-8" : "pl-4"} align-top`}
-              >
-                <span>{row.label}</span>
-                {row.hint ? (
-                  <span className="ml-1 text-xs text-muted-foreground">
-                    · {row.hint}
-                  </span>
-                ) : null}
-              </td>
-              <td
-                className={`py-1.5 pr-4 text-right tabular-nums ${
-                  row.indent ? "" : amountClass
-                } ${row.amount === 0 && !row.indent ? "opacity-40" : ""}`}
-              >
-                {money(row.amount)}
-              </td>
-            </tr>
-          ))}
+          {visible.map((group) => {
+            const open = openKeys[group.key] === true;
+            const canToggle = group.children.length > 0;
+            return (
+              <Fragment key={group.key}>
+                <tr className="odd:bg-background even:bg-muted/20">
+                  <td className="py-1.5 pr-2 pl-4 align-top">
+                    <span className="inline-flex items-start gap-1">
+                      {canToggle ? (
+                        <button
+                          type="button"
+                          aria-expanded={open}
+                          aria-label={open ? "Згорнути" : "Розгорнути"}
+                          className="mt-0.5 text-muted-foreground hover:text-foreground"
+                          onClick={() =>
+                            setOpenKeys((current) => ({
+                              ...current,
+                              [group.key]: !open,
+                            }))
+                          }
+                        >
+                          {open ? (
+                            <ChevronDown className="h-3.5 w-3.5" />
+                          ) : (
+                            <ChevronRight className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      ) : (
+                        <span className="inline-block w-3.5" />
+                      )}
+                      <span>
+                        {group.row.label}
+                        {group.row.hint ? (
+                          <span className="ml-1 text-xs text-muted-foreground">
+                            · {group.row.hint}
+                          </span>
+                        ) : null}
+                      </span>
+                    </span>
+                  </td>
+                  <td
+                    className={`py-1.5 pr-4 text-right tabular-nums ${amountClass}`}
+                  >
+                    {money(group.row.amount)}
+                  </td>
+                </tr>
+                {open
+                  ? group.children.map((child, childIndex) => (
+                      <tr
+                        key={`${group.key}-${childIndex}`}
+                        className="bg-muted/30 text-muted-foreground"
+                      >
+                        <td className="py-1.5 pr-2 pl-10 align-top">
+                          <span>{child.label}</span>
+                          {child.hint ? (
+                            <span className="ml-1 text-xs text-muted-foreground">
+                              · {child.hint}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="py-1.5 pr-4 text-right tabular-nums">
+                          {money(child.amount)}
+                        </td>
+                      </tr>
+                    ))
+                  : null}
+              </Fragment>
+            );
+          })}
         </tbody>
         <tfoot>
           <tr className={sumRow}>
@@ -1093,14 +1159,26 @@ function BalanceTable({
   };
   recast: { income: number; profit: number };
 }) {
+  const [showZeroExpenses, setShowZeroExpenses] = useState(false);
   return (
     <section className="space-y-3">
-      <div>
-        <h3 className="font-medium">Баланс місяця</h3>
-        <p className="text-sm text-muted-foreground">
-          Ліва колонка — доходи, права — витрати. Операційний прибуток = разом
-          доходів − разом витрат. Перерахунок бере доходи з «Каса / безготівка».
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h3 className="font-medium">Баланс місяця</h3>
+          <p className="text-sm text-muted-foreground">
+            Ліва колонка — доходи, права — витрати. Операційний прибуток = разом
+            доходів − разом витрат. Перерахунок бере доходи з «Каса / безготівка».
+          </p>
+        </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="h-4 w-4"
+            checked={showZeroExpenses}
+            onChange={(event) => setShowZeroExpenses(event.target.checked)}
+          />
+          Показувати нульові витрати
+        </label>
       </div>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <BalanceColumn
@@ -1116,6 +1194,7 @@ function BalanceTable({
           rows={live.expenses}
           total={live.expenseTotal}
           tone="expense"
+          hideZero={!showZeroExpenses}
         />
       </div>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
