@@ -555,11 +555,8 @@ function mapPage(
     terebenetsCash: moneyOr(row?.terebenets_cash),
     terebenetsCashless: moneyOr(row?.terebenets_cashless),
     kmitCash: moneyOr(row?.kmit_cash),
-    kmitCashless:
-      moneyOrNull(row?.kmit_cashless) ?? (sheets.kmitBn.amount ?? 0),
-    pozdnyakovaCashless:
-      moneyOrNull(row?.pozdnyakova_cashless) ??
-      (sheets.pozdnyakovaBn.amount ?? 0),
+    kmitCashless: moneyOr(row?.kmit_cashless),
+    pozdnyakovaCashless: moneyOr(row?.pozdnyakova_cashless),
     accepted: row?.channels_accepted_at != null,
     acceptedAt: isoOrNull(row?.channels_accepted_at ?? null),
   };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import { toast } from "react-hot-toast";
@@ -15,13 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  PNL_SHEET_KINDS,
-  PNL_SHEET_LABELS,
-  PNL_SHEET_SIGN,
-  PNL_TECHDIR_BONUS_RATE,
-  type PnlSheetKind,
-} from "@/lib/pnl-constants";
+import { PNL_TECHDIR_BONUS_RATE } from "@/lib/pnl-constants";
 import type {
   PnlBnCosts,
   PnlKmitKasaCosts,
@@ -162,8 +156,6 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
   );
   const [kmitKasaCosts, setKmitKasaCosts] = useState(initial.kmitKasaCosts);
   const [staticCosts, setStaticCosts] = useState(initial.staticCosts);
-  const [sheetDraft, setSheetDraft] = useState(initial.sheets);
-  const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   useEffect(() => {
     setData(initial);
@@ -173,7 +165,6 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
     setTerebenetsKasaCosts(initial.terebenetsKasaCosts);
     setKmitKasaCosts(initial.kmitKasaCosts);
     setStaticCosts(initial.staticCosts);
-    setSheetDraft(initial.sheets);
   }, [initial]);
 
   const patch = async (payload: Record<string, unknown>, key: string) => {
@@ -190,7 +181,6 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
       setTerebenetsKasaCosts(next.terebenetsKasaCosts);
       setKmitKasaCosts(next.kmitKasaCosts);
       setStaticCosts(next.staticCosts);
-      setSheetDraft(next.sheets);
       toast.success(
         payload.section === "techDirectorBonus"
           ? "Оновлено З/П директорів"
@@ -205,29 +195,6 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
         axios.isAxiosError(error) && typeof error.response?.data === "string"
           ? error.response.data
           : "Не вдалося зберегти";
-      toast.error(message);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const uploadSheet = async (kind: PnlSheetKind, file: File) => {
-    const fd = new FormData();
-    fd.append("periodKey", data.periodKey);
-    fd.append("kind", kind);
-    fd.append("file", file);
-    try {
-      setBusy(`sheet-${kind}`);
-      const { data: next } = await axios.post<PnlPage>("/api/pnl/sheet", fd);
-      setData(next);
-      setChannels(next.channels);
-      setSheetDraft(next.sheets);
-      toast.success("Таблицю розібрано — перевірте суму і прийміть");
-    } catch (error) {
-      const message =
-        axios.isAxiosError(error) && typeof error.response?.data === "string"
-          ? error.response.data
-          : "Не вдалося розібрати файл";
       toast.error(message);
     } finally {
       setBusy(null);
@@ -483,7 +450,7 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
       expenseTotal,
       profit: round2(incomeTotal - expenseTotal),
     };
-  }, [data.computed, data.techDirectorBonus, data.opsDirectorSalary, staticCosts, sheetDraft, kmitBnCosts, pozdnyakovaBnCosts, terebenetsKasaCosts, kmitKasaCosts]);
+  }, [data.computed, data.techDirectorBonus, data.opsDirectorSalary, staticCosts, kmitBnCosts, pozdnyakovaBnCosts, terebenetsKasaCosts, kmitKasaCosts]);
 
   const profit = live.profit;
   const actualIncome = round2(
@@ -971,127 +938,6 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
               setStaticCosts((s) => ({ ...s, marketing: num(v) }))
             }
           />
-        </div>
-      </section>
-
-      <section className="space-y-3">
-        <h3 className="font-medium">Таблиці (ШІ аналіз)</h3>
-        <p className="text-sm text-muted-foreground">
-          Кміть БН і Позднякова БН підставляють суми в блок «Каса / безготівка».
-        </p>
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {PNL_SHEET_KINDS.map((kind) => {
-            const slot = sheetDraft[kind];
-            const locked = slot.accepted;
-            const sign = PNL_SHEET_SIGN[kind];
-            return (
-              <div key={kind} className="rounded-xl border bg-card p-4 shadow-sm">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="font-medium">{PNL_SHEET_LABELS[kind]}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {sign === "income" ? "Дохід" : "Витрата"}
-                    </p>
-                  </div>
-                  <FormActions
-                    accepted={locked}
-                    busy={busy === `sheet-${kind}`}
-                    onSave={() =>
-                      void patch(
-                        {
-                          section: "sheet",
-                          action: "save",
-                          kind,
-                          amount: slot.amount ?? 0,
-                          note: slot.note ?? "",
-                        },
-                        `sheet-${kind}`
-                      )
-                    }
-                    onAccept={() =>
-                      void patch(
-                        {
-                          section: "sheet",
-                          action: "accept",
-                          kind,
-                          amount: slot.amount ?? 0,
-                          note: slot.note ?? "",
-                        },
-                        `sheet-${kind}`
-                      )
-                    }
-                    onEdit={() =>
-                      void patch(
-                        {
-                          section: "sheet",
-                          action: "edit",
-                          kind,
-                          amount: slot.amount ?? 0,
-                          note: slot.note ?? "",
-                        },
-                        `sheet-${kind}`
-                      )
-                    }
-                  />
-                </div>
-                <MoneyField
-                  label="Сума"
-                  value={slot.amount ?? 0}
-                  disabled={locked}
-                  onChange={(v) =>
-                    setSheetDraft((s) => ({
-                      ...s,
-                      [kind]: { ...s[kind], amount: num(v) },
-                    }))
-                  }
-                />
-                {slot.note ? (
-                  <p className="mt-2 text-xs text-muted-foreground">{slot.note}</p>
-                ) : null}
-                {slot.fileName ? (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Файл: {slot.fileName}
-                    {slot.fileUrl ? (
-                      <>
-                        {" · "}
-                        <a
-                          href={slot.fileUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="underline"
-                        >
-                          відкрити
-                        </a>
-                      </>
-                    ) : null}
-                  </p>
-                ) : null}
-                <input
-                  ref={(el) => {
-                    fileRefs.current[kind] = el;
-                  }}
-                  type="file"
-                  accept=".xlsx,.xls,.csv,.ods"
-                  className="hidden"
-                  disabled={locked}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = "";
-                    if (file) void uploadSheet(kind, file);
-                  }}
-                />
-                <Button
-                  className="mt-3"
-                  size="sm"
-                  variant="outline"
-                  disabled={locked || busy === `sheet-${kind}`}
-                  onClick={() => fileRefs.current[kind]?.click()}
-                >
-                  Завантажити таблицю
-                </Button>
-              </div>
-            );
-          })}
         </div>
       </section>
 
