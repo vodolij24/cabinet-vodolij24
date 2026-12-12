@@ -549,20 +549,6 @@ function mapPage(
       row?.pozdnyakova_bn_note ?? null,
       row?.pozdnyakova_bn_accepted_at ?? null
     ),
-    utilities: sheetSlot(
-      row?.utilities_amount,
-      row?.utilities_file_url ?? null,
-      row?.utilities_file_name ?? null,
-      row?.utilities_note ?? null,
-      row?.utilities_accepted_at ?? null
-    ),
-    taxes: sheetSlot(
-      row?.taxes_amount,
-      row?.taxes_file_url ?? null,
-      row?.taxes_file_name ?? null,
-      row?.taxes_note ?? null,
-      row?.taxes_accepted_at ?? null
-    ),
   };
 
   const channels = {
@@ -596,8 +582,6 @@ function mapPage(
     amount: moneyOr(row?.ops_director_salary),
     updatedAt: isoOrNull(row?.ops_director_salary_at ?? null),
   };
-  const utilities = (sheets.utilities.amount ?? 0) + paymentCalendar.utilities;
-  const taxes = (sheets.taxes.amount ?? 0) + paymentCalendar.taxes;
   const rentTotal = manual.rentTotal + paymentCalendar.rent;
   const otherExpensesWithCalendar =
     computed.otherExpenses + paymentCalendar.other;
@@ -626,8 +610,6 @@ function mapPage(
       staticCosts.salaryTechdir +
       staticCosts.salaryFinmanager +
       staticCosts.salaryOlena +
-      utilities +
-      taxes +
       bnCostsTotal(kmitBnCosts) +
       pozdnyakovaBnTotal(pozdnyakovaBnCosts) +
       terebenetsKasaTotal(terebenetsKasaCosts) +
@@ -1063,27 +1045,11 @@ const SHEET_COLS: Record<
     note: "pozdnyakova_bn_note",
     accepted: "pozdnyakova_bn_accepted_at",
   },
-  utilities: {
-    amount: "utilities_amount",
-    url: "utilities_file_url",
-    name: "utilities_file_name",
-    note: "utilities_note",
-    accepted: "utilities_accepted_at",
-  },
-  taxes: {
-    amount: "taxes_amount",
-    url: "taxes_file_url",
-    name: "taxes_file_name",
-    note: "taxes_note",
-    accepted: "taxes_accepted_at",
-  },
 };
 
 export function sheetAcceptedAt(row: PnlRow, kind: PnlSheetKind): Date | null {
   if (kind === "kmitBn") return row.kmit_bn_accepted_at;
-  if (kind === "pozdnyakovaBn") return row.pozdnyakova_bn_accepted_at;
-  if (kind === "utilities") return row.utilities_accepted_at;
-  return row.taxes_accepted_at;
+  return row.pozdnyakova_bn_accepted_at;
 }
 
 async function syncChannelFromSheet(

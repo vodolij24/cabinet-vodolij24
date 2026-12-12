@@ -56,8 +56,7 @@ function fundsFromPage(page: PnlPage) {
       page.kmitKasaCosts.rent
   );
   const utilities = round2(
-    (page.sheets.utilities.amount ?? 0) +
-      page.computed.paymentCalendar.utilities +
+    page.computed.paymentCalendar.utilities +
       page.pozdnyakovaBnCosts.utilities +
       page.kmitBnCosts.utilities +
       page.terebenetsKasaCosts.utilities +

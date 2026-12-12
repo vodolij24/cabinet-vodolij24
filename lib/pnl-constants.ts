@@ -20,27 +20,18 @@ export function callcenterSalaryFallback(periodKey: string): number {
     : PNL_STATIC_DEFAULTS.salaryCallcenter;
 }
 
-export const PNL_SHEET_KINDS = [
-  "kmitBn",
-  "pozdnyakovaBn",
-  "utilities",
-  "taxes",
-] as const;
+export const PNL_SHEET_KINDS = ["kmitBn", "pozdnyakovaBn"] as const;
 
 export type PnlSheetKind = (typeof PNL_SHEET_KINDS)[number];
 
 export const PNL_SHEET_LABELS: Record<PnlSheetKind, string> = {
   kmitBn: "Кміть БН",
   pozdnyakovaBn: "Позднякова БН",
-  utilities: "Витрати комунальні послуги",
-  taxes: "Податки",
 };
 
 export const PNL_SHEET_SIGN: Record<PnlSheetKind, "income" | "expense"> = {
   kmitBn: "income",
   pozdnyakovaBn: "income",
-  utilities: "expense",
-  taxes: "expense",
 };
 
 export function isPnlSheetKind(value: unknown): value is PnlSheetKind {

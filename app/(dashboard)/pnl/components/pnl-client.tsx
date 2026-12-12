@@ -314,18 +314,6 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
       { label: "З/П Володимир склад", amount: staticCosts.salaryVolodymyr },
       { label: "Маркетинг", amount: staticCosts.marketing },
       {
-        label: PNL_SHEET_LABELS.utilities,
-        amount: (sheetDraft.utilities.amount ?? 0) + pc.utilities,
-        hint: pc.utilities > 0 ? "таблиця + календар" : "таблиця",
-      },
-      ...calendarBalLines(pc, "utilities"),
-      {
-        label: PNL_SHEET_LABELS.taxes,
-        amount: (sheetDraft.taxes.amount ?? 0) + pc.taxes,
-        hint: pc.taxes > 0 ? "таблиця + календар" : "таблиця",
-      },
-      ...calendarBalLines(pc, "taxes"),
-      {
         label: "Позднякова · комунальні",
         amount: pozdnyakovaBnCosts.utilities,
         hint: "безготівка · витрата",
@@ -990,7 +978,6 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
         <h3 className="font-medium">Таблиці (ШІ аналіз)</h3>
         <p className="text-sm text-muted-foreground">
           Кміть БН і Позднякова БН підставляють суми в блок «Каса / безготівка».
-          Комуналка і податки лишаються витратами.
         </p>
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {PNL_SHEET_KINDS.map((kind) => {
