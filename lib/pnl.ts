@@ -9,6 +9,7 @@ import type { PaymentCalendarPnlTotals } from "@/lib/payment-requests-shared";
 import {
   PNL_ROYALTY_RATE,
   PNL_STATIC_DEFAULTS,
+  callcenterSalaryFallback,
   kyivPeriodKey,
   listPnlMonths,
   periodKeyLabel,
@@ -521,7 +522,10 @@ function mapPage(
     amortAuto: moneyOr(row?.amort_auto, d.amortAuto),
     filterCost: moneyOr(row?.filter_cost, d.filterCost),
     vchasno: moneyOr(row?.vchasno, d.vchasno),
-    salaryCallcenter: moneyOr(row?.salary_callcenter, d.salaryCallcenter),
+    salaryCallcenter: moneyOr(
+      row?.salary_callcenter,
+      callcenterSalaryFallback(periodKey)
+    ),
     salaryTechdir: moneyOr(row?.salary_techdir, d.salaryTechdir),
     salaryFinmanager: moneyOr(row?.salary_finmanager, d.salaryFinmanager),
     salaryOlena: moneyOr(row?.salary_olena, d.salaryOlena),

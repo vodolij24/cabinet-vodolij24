@@ -11,6 +11,15 @@ export const PNL_STATIC_DEFAULTS = {
   salaryOlena: 10000,
 } as const;
 
+/** З цього місяця З/П колцентру в постійних витратах не підставляється: її ведуть у касі Кміть. */
+export const PNL_CALLCENTER_MOVED_FROM = "2026-10";
+
+export function callcenterSalaryFallback(periodKey: string): number {
+  return periodKey >= PNL_CALLCENTER_MOVED_FROM
+    ? 0
+    : PNL_STATIC_DEFAULTS.salaryCallcenter;
+}
+
 export const PNL_SHEET_KINDS = [
   "kmitBn",
   "pozdnyakovaBn",
