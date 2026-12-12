@@ -335,16 +335,6 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
         amount: manual.simCards,
         hint: "вручну",
       },
-      {
-        label: "Паливо Кміть",
-        amount: manual.fuelKmit,
-        hint: "вручну",
-      },
-      {
-        label: "Поточні витрати Кміть",
-        amount: manual.currentKmit,
-        hint: "вручну",
-      },
       { label: "Амортизація авто", amount: staticCosts.amortAuto },
       { label: "Витрати фільтра", amount: staticCosts.filterCost },
       { label: "Вчасно", amount: staticCosts.vchasno },
@@ -873,18 +863,6 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
             value={manual.simCards}
             disabled={manual.accepted}
             onChange={(v) => setManual((s) => ({ ...s, simCards: num(v) }))}
-          />
-          <MoneyField
-            label="Паливо Кміть"
-            value={manual.fuelKmit}
-            disabled={manual.accepted}
-            onChange={(v) => setManual((s) => ({ ...s, fuelKmit: num(v) }))}
-          />
-          <MoneyField
-            label="Поточні витрати Кміть"
-            value={manual.currentKmit}
-            disabled={manual.accepted}
-            onChange={(v) => setManual((s) => ({ ...s, currentKmit: num(v) }))}
           />
         </div>
       </section>
