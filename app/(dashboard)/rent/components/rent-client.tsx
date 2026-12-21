@@ -60,7 +60,8 @@ export function RentClient({ rows }: { rows: RentLeaseRow[] }) {
         row.edrpou,
         row.iban,
         row.machineLabel,
-        String(row.sourceNo),
+        row.sourceNo == null ? "" : String(row.sourceNo),
+        row.machineId == null ? "" : String(row.machineId),
       ]
         .join(" ")
         .toLowerCase()
@@ -70,11 +71,14 @@ export function RentClient({ rows }: { rows: RentLeaseRow[] }) {
     next.sort((a, b) => {
       const dir = sortDir === "asc" ? 1 : -1;
       if (sortKey === "sourceNo" || sortKey === "rentAmount" || sortKey === "debt") {
-        const av =
-          sortKey === "debt" ? debtOf(a) ?? -1 : (a[sortKey] ?? -1);
-        const bv =
-          sortKey === "debt" ? debtOf(b) ?? -1 : (b[sortKey] ?? -1);
-        return (av - bv) * dir;
+        const valueOf = (row: RentLeaseRow) => {
+          if (sortKey === "debt") return debtOf(row) ?? -1;
+          if (sortKey === "sourceNo") return row.sourceNo ?? Number.MAX_SAFE_INTEGER;
+          return row.rentAmount ?? -1;
+        };
+        const diff = (valueOf(a) - valueOf(b)) * dir;
+        if (diff !== 0) return diff;
+        return ((a.machineId ?? 0) - (b.machineId ?? 0)) * dir;
       }
       return text(a[sortKey]).localeCompare(text(b[sortKey]), "uk") * dir;
     });
@@ -205,7 +209,7 @@ export function RentClient({ rows }: { rows: RentLeaseRow[] }) {
                       className="cursor-pointer border-t hover:bg-muted/40"
                       onClick={() => router.push(`/rent/${row.id}`)}
                     >
-                      <td className="px-2 py-2 tabular-nums">{row.sourceNo}</td>
+                      <td className="px-2 py-2 tabular-nums">{row.sourceNo ?? "—"}</td>
                       <td className="px-2 py-2">{text(row.landlordName)}</td>
                       <td className="px-2 py-2">{text(row.contactName)}</td>
                       <td className="px-2 py-2 tabular-nums">{text(row.phone)}</td>

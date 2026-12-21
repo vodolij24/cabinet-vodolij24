@@ -674,8 +674,8 @@ model PaymentRequest {
 /// Рядок оренди з файлу орендодавців. Автомат прив’язується лише за однозначною адресою.
 model RentLease {
   id              Int               @id @default(autoincrement())
-  /// Номер рядка з файлу
-  sourceNo        Int               @unique @map("source_no")
+  /// Номер рядка з файлу. Порожньо, якщо рядок створено з автомата.
+  sourceNo        Int?              @unique @map("source_no")
   landlordName    String?           @map("landlord_name") @db.VarChar(255)
   contactName     String?           @map("contact_name") @db.VarChar(255)
   phone           String?           @db.VarChar(64)

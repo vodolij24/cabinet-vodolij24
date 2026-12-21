@@ -12,7 +12,7 @@ import { Separator } from "@/components/ui/separator";
 
 type LeaseForm = {
   id: number;
-  sourceNo: number;
+  sourceNo: number | null;
   landlordName: string;
   contactName: string;
   phone: string;
@@ -76,7 +76,11 @@ export function RentForm({ lease }: { lease: LeaseForm }) {
     <div className="space-y-4">
       <Heading
         title={`Оренда · ${lease.address}`}
-        description={`Рядок ${lease.sourceNo} з файлу орендодавців.`}
+        description={
+          lease.sourceNo
+            ? `Рядок ${lease.sourceNo} з файлу орендодавців.`
+            : "Заповніть дані оренди для цього автомата."
+        }
       />
       <Separator />
       <p className="text-sm text-muted-foreground">

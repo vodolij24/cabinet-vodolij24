@@ -2,7 +2,7 @@ import { kyivDayKey } from "@/lib/kyiv-date";
 
 export type RentLeaseRow = {
   id: number;
-  sourceNo: number;
+  sourceNo: number | null;
   landlordName: string | null;
   contactName: string | null;
   phone: string | null;
