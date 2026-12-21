@@ -3,7 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Overview } from "@/components/overview";
@@ -216,18 +222,30 @@ export function AnalyticsCharts({
 
         <Card className="col-span-4">
           <CardHeader>
-            <CardTitle>Успіх бота: частка та повернення</CardTitle>
+            <CardTitle>Успіх бота</CardTitle>
+            <CardDescription>
+              Літри через бота видно в абсолюті, частка мережі — на своїй шкалі,
+              щоб малі зміни не губились біля нуля. Ціль — {payload.botSuccessSummary.targetShare}%.
+            </CardDescription>
           </CardHeader>
           <CardContent className="pl-2">
-            <BotSuccess30DaysChart data={payload.botSuccess} showDots={showDots} />
+            <BotSuccess30DaysChart
+              data={payload.botSuccess}
+              water={payload.water}
+              summary={payload.botSuccessSummary}
+              showDots={showDots}
+            />
           </CardContent>
         </Card>
 
         <Card className="col-span-4">
           <CardHeader>
-            <CardTitle>
-              Бот: усього, активні, неактивні та недореєстровані (шт)
-            </CardTitle>
+            <CardTitle>База бота: склад і активність</CardTitle>
+            <CardDescription>
+              Усього, активні, неактивні та недореєстровані показані окремо:
+              спочатку цифри й зміна за період, потім склад бази, потім активні
+              на власній шкалі.
+            </CardDescription>
           </CardHeader>
           <CardContent className="pl-2">
             <BotInactive30DaysChart

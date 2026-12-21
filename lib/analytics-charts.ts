@@ -19,6 +19,7 @@ import {
 import type {
   AnalyticsChartsPayload,
   BotSuccessDayPoint,
+  BotSuccessSummary,
   RevenuePoint,
   WaterDayPoint,
 } from "@/lib/analytics-types";
@@ -28,9 +29,12 @@ import prismadb from "@/lib/prismadb";
 export type {
   AnalyticsChartsPayload,
   BotSuccessDayPoint,
+  BotSuccessSummary,
   RevenuePoint,
   WaterDayPoint,
 };
+
+const BOT_SHARE_TARGET = 25;
 
 function pct(part: number, whole: number): number {
   if (!whole || whole <= 0) return 0;
@@ -181,7 +185,7 @@ export async function getAnalyticsCharts(input: {
   >();
   for (const row of networkStats) {
     const key = toDayKey(row.date, row.createdAt);
-    if (!key || key < from || key > to) continue;
+    if (!key) continue;
 
     const cash = row.cashRevenue || 0;
     const total = row.totalRevenue || 0;
@@ -195,7 +199,7 @@ export async function getAnalyticsCharts(input: {
   const botWaterByDay = new Map<string, number>();
   for (const row of botStats) {
     const key = toDayKey(row.createdAt);
-    if (!key || key < from || key > to) continue;
+    if (!key) continue;
     botWaterByDay.set(
       key,
       (botWaterByDay.get(key) || 0) + Math.round(row.totalWater || 0)
@@ -325,11 +329,83 @@ export async function getAnalyticsCharts(input: {
     });
   }
 
+  const summary = buildBotSuccessSummary({
+    from,
+    to,
+    networkByDay,
+    botWaterByDay,
+  });
+
   return {
     range,
     rangeLabel: formatAnalyticsRangeLabel(from, to),
     revenue,
     water,
     botSuccess,
+    botSuccessSummary: summary,
+  };
+}
+
+function sumRange(
+  from: string,
+  to: string,
+  networkByDay: Map<string, { water: number }>,
+  botWaterByDay: Map<string, number>
+) {
+  let networkLiters = 0;
+  let botLiters = 0;
+  for (const key of eachDayKeys(from, to)) {
+    networkLiters += networkByDay.get(key)?.water || 0;
+    botLiters += botWaterByDay.get(key) || 0;
+  }
+  return { networkLiters, botLiters };
+}
+
+function buildBotSuccessSummary(input: {
+  from: string;
+  to: string;
+  networkByDay: Map<string, { water: number }>;
+  botWaterByDay: Map<string, number>;
+}): BotSuccessSummary {
+  const span = daySpan(input.from, input.to);
+  const current = sumRange(
+    input.from,
+    input.to,
+    input.networkByDay,
+    input.botWaterByDay
+  );
+  const prevTo = addDaysToDayKey(input.from, -1);
+  const prevFrom = addDaysToDayKey(prevTo, -(span - 1));
+  const previous = sumRange(
+    prevFrom,
+    prevTo,
+    input.networkByDay,
+    input.botWaterByDay
+  );
+  const hasPrevious = previous.networkLiters > 0 || previous.botLiters > 0;
+  const botShare = pct(current.botLiters, current.networkLiters);
+  const prevBotShare = hasPrevious
+    ? pct(previous.botLiters, previous.networkLiters)
+    : null;
+
+  return {
+    botLiters: current.botLiters,
+    networkLiters: current.networkLiters,
+    botShare,
+    avgDailyLiters: span > 0 ? Math.round(current.botLiters / span) : 0,
+    targetShare: BOT_SHARE_TARGET,
+    prevBotLiters: hasPrevious ? previous.botLiters : null,
+    prevBotShare,
+    litersDeltaPct:
+      hasPrevious && previous.botLiters > 0
+        ? Math.round(
+            ((current.botLiters - previous.botLiters) / previous.botLiters) *
+              1000
+          ) / 10
+        : null,
+    shareDeltaPp:
+      prevBotShare == null
+        ? null
+        : Math.round((botShare - prevBotShare) * 10) / 10,
   };
 }
