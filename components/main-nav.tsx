@@ -36,6 +36,7 @@ const entries: NavEntry[] = [
       { href: "/settlements", label: "Взаєморозрахунки" },
       { href: "/transactions", label: "Транзакції" },
       { href: "/payments", label: "Платіжний календар" },
+      { href: "/rent", label: "Оренда" },
       { href: "/pnl", label: "Фін. звіт" },
       { href: "/reports", label: "Звіти" },
     ],

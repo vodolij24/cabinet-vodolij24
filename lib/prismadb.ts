@@ -5,7 +5,7 @@ declare global {
   var prismaStamp: string | undefined;
 }
 
-const CLIENT_STAMP = "machine-technician-assignment-v1";
+const CLIENT_STAMP = "rent-leases-v1";
 
 function createPrismaClient() {
   return new PrismaClient();
@@ -30,8 +30,9 @@ if (
   !(
     prismadb as {
       machineTechnicianAssignment?: { findMany?: unknown };
+      rentLease?: { findMany?: unknown };
     }
-  ).machineTechnicianAssignment?.findMany
+  ).rentLease?.findMany
 ) {
   void prismadb.$disconnect().catch(() => undefined);
   prismadb = createPrismaClient();

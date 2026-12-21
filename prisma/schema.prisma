@@ -453,6 +453,7 @@ model vending_machines {
   createdAt             DateTime                                    @default(now())
   updatedAt             DateTime
   technicianAssignments MachineTechnicianAssignment[]
+  rentLeases            RentLease[]
 
   @@index([technicianId])
 }
@@ -668,4 +669,34 @@ model PaymentRequest {
   @@index([status])
   @@index([priority])
   @@map("payment_requests")
+}
+
+/// Рядок оренди з файлу орендодавців. Автомат прив’язується лише за однозначною адресою.
+model RentLease {
+  id              Int               @id @default(autoincrement())
+  /// Номер рядка з файлу
+  sourceNo        Int               @unique @map("source_no")
+  landlordName    String?           @map("landlord_name") @db.VarChar(255)
+  contactName     String?           @map("contact_name") @db.VarChar(255)
+  phone           String?           @db.VarChar(64)
+  /// Орендар / власник з боку компанії
+  tenantName      String?           @map("tenant_name") @db.VarChar(255)
+  address         String            @db.VarChar(255)
+  legalName       String?           @map("legal_name") @db.VarChar(255)
+  edrpou          String?           @db.VarChar(16)
+  contractDate    DateTime?         @map("contract_date") @db.Date
+  iban            String?           @db.VarChar(64)
+  /// Місячна орендна плата, грн
+  rentAmount      Int?              @map("rent_amount")
+  /// Окрема компенсація комуналки, грн. У файлі поля не було.
+  utilitiesAmount Int?              @map("utilities_amount")
+  machineId       Int?              @map("machine_id")
+  machine         vending_machines? @relation(fields: [machineId], references: [id])
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  @@index([landlordName])
+  @@index([tenantName])
+  @@index([machineId])
+  @@map("rent_leases")
 }
