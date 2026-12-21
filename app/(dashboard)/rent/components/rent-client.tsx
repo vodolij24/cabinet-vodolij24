@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Pencil } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -200,6 +202,7 @@ export function RentClient({ rows }: { rows: RentLeaseRow[] }) {
                     <SortHead label="Оренда" active={sortKey === "rentAmount"} dir={sortDir} onClick={() => toggleSort("rentAmount")} />
                     <th className="px-2 py-2 font-medium">Комуналка</th>
                     <SortHead label="Борг" active={sortKey === "debt"} dir={sortDir} onClick={() => toggleSort("debt")} />
+                    <th className="sticky right-0 bg-muted/40 px-2 py-2 font-medium"> </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -223,6 +226,23 @@ export function RentClient({ rows }: { rows: RentLeaseRow[] }) {
                       <td className="px-2 py-2 tabular-nums">{formatMoney(row.rentAmount)}</td>
                       <td className="px-2 py-2 tabular-nums">{formatMoney(row.utilitiesAmount)}</td>
                       <td className="px-2 py-2 tabular-nums">{formatMoney(debtOf(row))}</td>
+                      <td className="sticky right-0 bg-background px-1 py-1">
+                        <div className="flex justify-end">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7"
+                            title="Редагувати"
+                            aria-label="Редагувати"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              router.push(`/rent/${row.id}`);
+                            }}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
