@@ -9,7 +9,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import type { WaterDayPoint } from "@/actions/get-water-last-30-days";
+import type { WaterDayPoint } from "@/lib/analytics-types";
 
 const chartConfig = {
   bot: {
@@ -24,10 +24,12 @@ const chartConfig = {
 
 interface BotWater30DaysChartProps {
   data: WaterDayPoint[];
+  showDots?: boolean;
 }
 
 export const BotWater30DaysChart: React.FC<BotWater30DaysChartProps> = ({
   data,
+  showDots = false,
 }) => {
   return (
     <ChartContainer
@@ -79,7 +81,7 @@ export const BotWater30DaysChart: React.FC<BotWater30DaysChartProps> = ({
           dataKey="bot"
           stroke="var(--color-bot)"
           strokeWidth={2}
-          dot={false}
+          dot={showDots}
           name="Налито через бота"
         />
         <Line
@@ -88,7 +90,7 @@ export const BotWater30DaysChart: React.FC<BotWater30DaysChartProps> = ({
           dataKey="botUsers"
           stroke="var(--color-botUsers)"
           strokeWidth={2}
-          dot={false}
+          dot={showDots}
           name="Активні в боті"
         />
       </LineChart>

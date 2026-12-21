@@ -1,8 +1,8 @@
+import { Suspense } from "react";
+
 import { Separator } from "@/components/ui/separator";
 import { Heading } from "@/components/ui/heading";
-import { getGraphRevenue } from "@/actions/get-graph-revenue";
-import { getWaterLast30Days } from "@/actions/get-water-last-30-days";
-import { getBotSuccessLast30Days } from "@/actions/get-bot-success-30-days";
+import { getAnalyticsCharts } from "@/lib/analytics-charts";
 import { getDashboardInsightCards } from "@/actions/get-dashboard-insight-cards";
 import { AnalyticsCharts } from "@/components/analytics-charts";
 import {
@@ -19,18 +19,23 @@ import { SolitonRefreshButton } from "@/components/soliton-refresh-button";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-const DashboardPage = async () => {
+const DashboardPage = async ({
+  searchParams,
+}: {
+  searchParams: Promise<{ range?: string; from?: string; to?: string }>;
+}) => {
+  const sp = await searchParams;
   const [
-    graphRevenue,
-    waterLast30Days,
-    botSuccess30Days,
+    charts,
     insightCards,
     cashOnHand,
     lastSolitonAt,
   ] = await Promise.all([
-    getGraphRevenue(),
-    getWaterLast30Days(),
-    getBotSuccessLast30Days(),
+    getAnalyticsCharts({
+      preset: sp.range,
+      from: sp.from,
+      to: sp.to,
+    }),
     getDashboardInsightCards(),
     getCashOnHandSnapshot(),
     getLastSolitonSyncAt(),
@@ -68,11 +73,13 @@ const DashboardPage = async () => {
           <CashHeavyDevicesCard items={insightCards.cashHeavyDevices} />
         </div>
 
-        <AnalyticsCharts
-          graphRevenue={graphRevenue}
-          waterLast30Days={waterLast30Days}
-          botSuccess30Days={botSuccess30Days}
-        />
+        <Suspense
+          fallback={
+            <div className="h-[390px] animate-pulse rounded-xl border bg-muted/40" />
+          }
+        >
+          <AnalyticsCharts initial={charts} />
+        </Suspense>
       </div>
     </div>
   );

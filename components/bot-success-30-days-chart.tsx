@@ -9,7 +9,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import type { BotSuccessDayPoint } from "@/actions/get-bot-success-30-days";
+import type { BotSuccessDayPoint } from "@/lib/analytics-types";
 
 const chartConfig = {
   botShare: {
@@ -24,10 +24,12 @@ const chartConfig = {
 
 interface BotSuccess30DaysChartProps {
   data: BotSuccessDayPoint[];
+  showDots?: boolean;
 }
 
 export const BotSuccess30DaysChart: React.FC<BotSuccess30DaysChartProps> = ({
   data,
+  showDots = false,
 }) => {
   return (
     <ChartContainer
@@ -68,7 +70,7 @@ export const BotSuccess30DaysChart: React.FC<BotSuccess30DaysChartProps> = ({
           dataKey="botShare"
           stroke="var(--color-botShare)"
           strokeWidth={2}
-          dot={false}
+          dot={showDots}
           name="Частка бота"
         />
         <Line
@@ -76,7 +78,7 @@ export const BotSuccess30DaysChart: React.FC<BotSuccess30DaysChartProps> = ({
           dataKey="returningPct"
           stroke="var(--color-returningPct)"
           strokeWidth={2}
-          dot={false}
+          dot={showDots}
           name="Повернення (retention)"
         />
       </LineChart>

@@ -9,7 +9,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import type { WaterDayPoint } from "@/actions/get-water-last-30-days";
+import type { WaterDayPoint } from "@/lib/analytics-types";
 
 const chartConfig = {
   network: {
@@ -24,9 +24,13 @@ const chartConfig = {
 
 interface Water30DaysChartProps {
   data: WaterDayPoint[];
+  showDots?: boolean;
 }
 
-export const Water30DaysChart: React.FC<Water30DaysChartProps> = ({ data }) => {
+export const Water30DaysChart: React.FC<Water30DaysChartProps> = ({
+  data,
+  showDots = false,
+}) => {
   return (
     <ChartContainer
       config={chartConfig}
@@ -78,7 +82,7 @@ export const Water30DaysChart: React.FC<Water30DaysChartProps> = ({ data }) => {
           dataKey="network"
           stroke="var(--color-network)"
           strokeWidth={2}
-          dot={false}
+          dot={showDots}
           name="Налито, л"
         />
         <Line
@@ -87,7 +91,7 @@ export const Water30DaysChart: React.FC<Water30DaysChartProps> = ({ data }) => {
           dataKey="cashShare"
           stroke="var(--color-cashShare)"
           strokeWidth={2}
-          dot={false}
+          dot={showDots}
           name="Частка готівки"
         />
       </LineChart>

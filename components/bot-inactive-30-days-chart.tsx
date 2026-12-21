@@ -9,7 +9,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import type { BotSuccessDayPoint } from "@/actions/get-bot-success-30-days";
+import type { BotSuccessDayPoint } from "@/lib/analytics-types";
 
 const chartConfig = {
   totalCount: {
@@ -32,10 +32,12 @@ const chartConfig = {
 
 interface BotInactive30DaysChartProps {
   data: BotSuccessDayPoint[];
+  showDots?: boolean;
 }
 
 export const BotInactive30DaysChart: React.FC<BotInactive30DaysChartProps> = ({
   data,
+  showDots = false,
 }) => {
   const last = data[data.length - 1];
 
@@ -87,7 +89,7 @@ export const BotInactive30DaysChart: React.FC<BotInactive30DaysChartProps> = ({
             dataKey="totalCount"
             stroke="var(--color-totalCount)"
             strokeWidth={2}
-            dot={false}
+            dot={showDots}
             name="Усього користувачів, шт"
             isAnimationActive={false}
           />
@@ -96,7 +98,7 @@ export const BotInactive30DaysChart: React.FC<BotInactive30DaysChartProps> = ({
             dataKey="activeCount"
             stroke="var(--color-activeCount)"
             strokeWidth={2}
-            dot={false}
+            dot={showDots}
             name="Активні (наливали), шт"
             isAnimationActive={false}
           />
@@ -105,7 +107,7 @@ export const BotInactive30DaysChart: React.FC<BotInactive30DaysChartProps> = ({
             dataKey="inactiveCount"
             stroke="var(--color-inactiveCount)"
             strokeWidth={2}
-            dot={false}
+            dot={showDots}
             name="Неактивні (з карткою), шт"
             isAnimationActive={false}
           />
@@ -114,7 +116,7 @@ export const BotInactive30DaysChart: React.FC<BotInactive30DaysChartProps> = ({
             dataKey="unregisteredCount"
             stroke="var(--color-unregisteredCount)"
             strokeWidth={2}
-            dot={false}
+            dot={showDots}
             name="Недореєстровані, шт"
             isAnimationActive={false}
           />

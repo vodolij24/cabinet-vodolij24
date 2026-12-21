@@ -9,7 +9,7 @@ import {
   ChartLegend,
   ChartLegendContent,
 } from "@/components/ui/chart";
-import type { MonthRevenuePoint } from "@/actions/get-graph-revenue";
+import type { RevenuePoint } from "@/lib/analytics-types";
 
 const chartConfig = {
   total: {
@@ -19,7 +19,7 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 interface OverviewProps {
-  data: MonthRevenuePoint[];
+  data: RevenuePoint[];
 }
 
 export const Overview: React.FC<OverviewProps> = ({ data }) => {
@@ -37,6 +37,8 @@ export const Overview: React.FC<OverviewProps> = ({ data }) => {
           fontSize={12}
           tickLine={false}
           axisLine={false}
+          interval="preserveStartEnd"
+          minTickGap={24}
         />
 
         <YAxis
