@@ -147,6 +147,8 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [openTech, setOpenTech] = useState(false);
   const [openAmort, setOpenAmort] = useState(false);
+  const [openFuel, setOpenFuel] = useState(false);
+  const [openOther, setOpenOther] = useState(false);
   const [channels, setChannels] = useState(initial.channels);
   const [kmitBnCosts, setKmitBnCosts] = useState(initial.kmitBnCosts);
   const [pozdnyakovaBnCosts, setPozdnyakovaBnCosts] = useState(
@@ -225,6 +227,14 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
         amount: data.computed.fuel,
         hint: "витрати техніків · БД",
       },
+      ...data.computed.techFuel.map(
+        (t): BalLine => ({
+          label: t.name,
+          amount: t.amount,
+          indent: true,
+          skipSum: true,
+        })
+      ),
       {
         label: "Поточні витрати",
         amount: data.computed.otherExpenses,
@@ -233,6 +243,14 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
             ? "техніки · БД + календар"
             : "витрати техніків · БД",
       },
+      ...data.computed.techOther.map(
+        (t): BalLine => ({
+          label: t.name,
+          amount: t.amount,
+          indent: true,
+          skipSum: true,
+        })
+      ),
       ...calendarBalLines(pc, "other"),
       {
         label: "Амортизація",
@@ -795,12 +813,72 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
 
       <section className="rounded-xl border bg-card p-4 shadow-sm">
         <h3 className="mb-2 font-medium">З бази кабінету</h3>
-        <Line label="Паливо" value={data.computed.fuel} hint="Витрати техніків" />
-        <Line
-          label="Поточні витрати"
-          value={data.computed.otherExpenses}
-          hint="Інші витрати техніків"
-        />
+        <button
+          type="button"
+          className="mt-2 flex w-full items-center justify-between rounded-lg bg-muted/50 px-3 py-2 text-left"
+          onClick={() => setOpenFuel((v) => !v)}
+        >
+          <span className="flex items-center gap-2 text-sm">
+            {openFuel ? (
+              <ChevronDown className="h-4 w-4" />
+            ) : (
+              <ChevronRight className="h-4 w-4" />
+            )}
+            <span>
+              Паливо
+              <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+                Витрати техніків
+              </span>
+            </span>
+          </span>
+          <span className="tabular-nums text-sm font-medium">
+            {money(data.computed.fuel)}
+          </span>
+        </button>
+        {openFuel ? (
+          <div className="mt-2 px-1">
+            {data.computed.techFuel.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Немає нарахувань</p>
+            ) : (
+              data.computed.techFuel.map((t) => (
+                <Line key={t.workerId} label={t.name} value={t.amount} />
+              ))
+            )}
+          </div>
+        ) : null}
+        <button
+          type="button"
+          className="mt-2 flex w-full items-center justify-between rounded-lg bg-muted/50 px-3 py-2 text-left"
+          onClick={() => setOpenOther((v) => !v)}
+        >
+          <span className="flex items-center gap-2 text-sm">
+            {openOther ? (
+              <ChevronDown className="h-4 w-4" />
+            ) : (
+              <ChevronRight className="h-4 w-4" />
+            )}
+            <span>
+              Поточні витрати
+              <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+                Інші витрати техніків
+              </span>
+            </span>
+          </span>
+          <span className="tabular-nums text-sm font-medium">
+            {money(data.computed.otherExpenses)}
+          </span>
+        </button>
+        {openOther ? (
+          <div className="mt-2 px-1">
+            {data.computed.techOther.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Немає нарахувань</p>
+            ) : (
+              data.computed.techOther.map((t) => (
+                <Line key={t.workerId} label={t.name} value={t.amount} />
+              ))
+            )}
+          </div>
+        ) : null}
         <button
           type="button"
           className="mt-2 flex w-full items-center justify-between rounded-lg bg-muted/50 px-3 py-2 text-left"

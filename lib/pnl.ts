@@ -358,6 +358,21 @@ async function getComputed(periodKey: string) {
   const amortization = finance.totals.amortizationAmount;
   const royalty = round2(totalRevenue * PNL_ROYALTY_RATE);
 
+  const techAmountRows = (
+    pick: (row: (typeof finance.rows)[number]) => number
+  ) =>
+    finance.rows
+      .map((r) => ({
+        workerId: r.workerId,
+        name: r.name,
+        amount: round2(pick(r)),
+      }))
+      .filter((r) => r.amount !== 0)
+      .sort((a, b) => a.name.localeCompare(b.name, "uk"));
+
+  const techFuel = techAmountRows((r) => r.fuelAmount);
+  const techOther = techAmountRows((r) => r.otherAmount);
+
   const techSalaries = finance.rows
     .map((r) => ({
       workerId: r.workerId,
@@ -373,14 +388,7 @@ async function getComputed(periodKey: string) {
     techSalaries.reduce((s, r) => s + r.amount, 0)
   );
 
-  const techAmortization = finance.rows
-    .map((r) => ({
-      workerId: r.workerId,
-      name: r.name,
-      amount: round2(r.amortizationAmount),
-    }))
-    .filter((r) => r.amount !== 0)
-    .sort((a, b) => a.name.localeCompare(b.name, "uk"));
+  const techAmortization = techAmountRows((r) => r.amortizationAmount);
 
   const techAmortizationTotal = round2(
     techAmortization.reduce((s, r) => s + r.amount, 0)
@@ -391,7 +399,9 @@ async function getComputed(periodKey: string) {
     cashlessRevenue,
     totalRevenue,
     fuel,
+    techFuel,
     otherExpenses,
+    techOther,
     amortization,
     techAmortization,
     techAmortizationTotal,

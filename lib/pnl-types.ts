@@ -19,7 +19,9 @@ export type PnlPage = {
     cashlessRevenue: number;
     totalRevenue: number;
     fuel: number;
+    techFuel: { workerId: number; name: string; amount: number }[];
     otherExpenses: number;
+    techOther: { workerId: number; name: string; amount: number }[];
     amortization: number;
     techAmortization: { workerId: number; name: string; amount: number }[];
     techAmortizationTotal: number;
