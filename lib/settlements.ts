@@ -632,30 +632,31 @@ async function kozakBook(year: number | "all"): Promise<SettlementBook> {
   const lines: LedgerLine[] = stored
     .filter((item) => (year === "all" ? true : item.entry_date.startsWith(`${year}-`)))
     .map((item) => {
-      const hangsOnBalance = item.kind === "charge";
-      if (hangsOnBalance) running = round2(running + item.amount);
+      const remainderOnAccount = item.id === "kozak-2026-11-5-balance";
+      const accrual = item.kind === "charge" && !remainderOnAccount ? item.amount : 0;
+      const payout =
+        item.kind === "payout" || remainderOnAccount ? item.amount : 0;
+      running = round2(running + accrual - payout);
       return {
         id: item.id,
         dateLabel: dateLabel(item.entry_date),
         monthKey: item.entry_date.slice(0, 7),
         monthLabel: monthTitle(item.entry_date.slice(0, 7)),
-        accrual: item.amount,
-        payout: 0,
+        accrual,
+        payout,
         purpose: item.purpose || "",
         balance: running,
       };
     });
-  const hung = lines.filter((line) =>
-    stored.some((item) => item.id === line.id && item.kind === "charge")
-  );
+  const totals = sumLines(lines);
   return {
     currency: "UAH",
     digits: 2,
     unit: "грн",
     opening: 0,
     lines,
-    accrued: round2(hung.reduce((sum, line) => sum + line.accrual, 0)),
-    paid: 0,
+    accrued: totals.accrued,
+    paid: totals.paid,
     balance: lines.length ? lines[lines.length - 1].balance : 0,
   };
 }
@@ -757,7 +758,7 @@ export async function listSettlementPeople(year = currentYear()): Promise<{
     slug: "kozak",
     name: "Віталій Козак",
     kind: "counterparty",
-    hint: "Звірка ФОП Козак: залишок на рахунку і готівка",
+    hint: "Звірка ФОП Козак: готівка мінус залишок на рахунку",
     books: [
       {
         currency: kozakLedger.currency,
@@ -828,7 +829,7 @@ export async function getSettlementDetail(
       slug,
       name: "Віталій Козак",
       kind: "counterparty",
-      hint: "Рядки звірки за листопад 2026. Сальдо таблиці 13 718 і Вчасно 7 800 разом дають перевитрату 21 518. У залишок на сторінці входять лише залишок на рахунку і готівка зі слів Віталія Орестовича.",
+      hint: "Рядки звірки за листопад 2026. Сальдо таблиці 13 718 і Вчасно 7 800 разом дають перевитрату 21 518. На сторінці висить чистий розрив: готівка 27 248,60 мінус залишок на рахунку 5 730,78 = 21 517,82. Різниця 18 копійок із 21 518 через округлення приходу в таблиці до 246 639.",
       year,
       yearLinks: [
         { year: now, label: String(now) },
@@ -836,7 +837,7 @@ export async function getSettlementDetail(
       ],
       books: [await kozakBook(year)],
       bankTransfers: null,
-      balanceCaption: "залишок на рахунку і готівка",
+      balanceCaption: "готівка мінус залишок на рахунку",
     };
   }
   const match = slug.match(/^w-(\d+)$/);

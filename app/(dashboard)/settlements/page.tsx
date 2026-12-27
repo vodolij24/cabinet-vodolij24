@@ -85,7 +85,7 @@ export default async function SettlementsPage() {
                 {money(book.balance, book.unit, book.digits)}
               </div>
             ))}
-            <div className="text-xs text-muted-foreground">залишок на рахунку і готівка</div>
+            <div className="text-xs text-muted-foreground">готівка мінус залишок на рахунку</div>
           </div>
         </Link>
 
