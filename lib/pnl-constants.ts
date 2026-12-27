@@ -14,6 +14,13 @@ export const PNL_STATIC_DEFAULTS = {
 /** З цього місяця З/П колцентру в постійних витратах не підставляється: її ведуть у касі Кміть. */
 export const PNL_CALLCENTER_MOVED_FROM = "2026-10";
 
+/** З цього місяця каса Теребенець більше не ведеться і в фінзвіті не показується. */
+export const PNL_TEREBENETS_HIDDEN_FROM = "2026-11";
+
+export function terebenetsVisible(periodKey: string): boolean {
+  return periodKey < PNL_TEREBENETS_HIDDEN_FROM;
+}
+
 export function callcenterSalaryFallback(periodKey: string): number {
   return periodKey >= PNL_CALLCENTER_MOVED_FROM
     ? 0

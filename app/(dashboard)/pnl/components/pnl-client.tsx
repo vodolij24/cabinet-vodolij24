@@ -15,7 +15,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PNL_TECHDIR_BONUS_RATE } from "@/lib/pnl-constants";
+import {
+  PNL_TECHDIR_BONUS_RATE,
+  terebenetsVisible,
+} from "@/lib/pnl-constants";
 import type {
   PnlBnCosts,
   PnlKmitKasaCosts,
@@ -149,6 +152,7 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
   const [openAmort, setOpenAmort] = useState(false);
   const [openFuel, setOpenFuel] = useState(false);
   const [openOther, setOpenOther] = useState(false);
+  const showTerebenets = terebenetsVisible(data.periodKey);
   const [channels, setChannels] = useState(initial.channels);
   const [kmitBnCosts, setKmitBnCosts] = useState(initial.kmitBnCosts);
   const [pozdnyakovaBnCosts, setPozdnyakovaBnCosts] = useState(
@@ -403,61 +407,65 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
         amount: kozakBnCosts.vchasno,
         hint: "безготівка · витрата",
       },
-      {
-        label: "Каса Теребенець · комунальні",
-        amount: terebenetsKasaCosts.utilities,
-        hint: "каса · витрата",
-      },
-      {
-        label: "Каса Теребенець · оренда",
-        amount: terebenetsKasaCosts.rent,
-        hint: "каса · витрата",
-      },
-      {
-        label: "Каса Теребенець · податки",
-        amount: terebenetsKasaCosts.taxes,
-        hint: "каса · витрата",
-      },
-      {
-        label: "Каса Теребенець · банк комісія",
-        amount: terebenetsKasaCosts.bankFee,
-        hint: "каса · витрата",
-      },
-      {
-        label: "Каса Теребенець · інше",
-        amount: terebenetsKasaCosts.other,
-        hint: "каса · витрата",
-      },
-      {
-        label: "Каса Теребенець · маркетинг",
-        amount: terebenetsKasaCosts.marketing,
-        hint: "каса · витрата",
-      },
-      {
-        label: "Каса Теребенець · зарплата",
-        amount: terebenetsKasaCosts.salary,
-        hint: "каса · витрата",
-      },
-      {
-        label: "Каса Теребенець · кредит",
-        amount: terebenetsKasaCosts.credit,
-        hint: "каса · витрата",
-      },
-      {
-        label: "Каса Теребенець · паливо",
-        amount: terebenetsKasaCosts.fuel,
-        hint: "каса · витрата",
-      },
-      {
-        label: "Каса Теребенець · поліграфія",
-        amount: terebenetsKasaCosts.printing,
-        hint: "каса · витрата",
-      },
-      {
-        label: "Каса Теребенець · поточні витрати",
-        amount: terebenetsKasaCosts.currentExpenses,
-        hint: "каса · витрата",
-      },
+      ...(showTerebenets
+        ? [
+            {
+              label: "Каса Теребенець · комунальні",
+              amount: terebenetsKasaCosts.utilities,
+              hint: "каса · витрата",
+            },
+            {
+              label: "Каса Теребенець · оренда",
+              amount: terebenetsKasaCosts.rent,
+              hint: "каса · витрата",
+            },
+            {
+              label: "Каса Теребенець · податки",
+              amount: terebenetsKasaCosts.taxes,
+              hint: "каса · витрата",
+            },
+            {
+              label: "Каса Теребенець · банк комісія",
+              amount: terebenetsKasaCosts.bankFee,
+              hint: "каса · витрата",
+            },
+            {
+              label: "Каса Теребенець · інше",
+              amount: terebenetsKasaCosts.other,
+              hint: "каса · витрата",
+            },
+            {
+              label: "Каса Теребенець · маркетинг",
+              amount: terebenetsKasaCosts.marketing,
+              hint: "каса · витрата",
+            },
+            {
+              label: "Каса Теребенець · зарплата",
+              amount: terebenetsKasaCosts.salary,
+              hint: "каса · витрата",
+            },
+            {
+              label: "Каса Теребенець · кредит",
+              amount: terebenetsKasaCosts.credit,
+              hint: "каса · витрата",
+            },
+            {
+              label: "Каса Теребенець · паливо",
+              amount: terebenetsKasaCosts.fuel,
+              hint: "каса · витрата",
+            },
+            {
+              label: "Каса Теребенець · поліграфія",
+              amount: terebenetsKasaCosts.printing,
+              hint: "каса · витрата",
+            },
+            {
+              label: "Каса Теребенець · поточні витрати",
+              amount: terebenetsKasaCosts.currentExpenses,
+              hint: "каса · витрата",
+            },
+          ]
+        : []),
       {
         label: "Каса Кміть готівка · зборка",
         amount: kmitKasaCosts.collection,
@@ -507,12 +515,11 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
       expenseTotal,
       profit: round2(incomeTotal - expenseTotal),
     };
-  }, [data.computed, data.techDirectorBonus, data.opsDirectorSalary, staticCosts, kmitBnCosts, pozdnyakovaBnCosts, kozakBnCosts, terebenetsKasaCosts, kmitKasaCosts]);
+  }, [data.computed, data.techDirectorBonus, data.opsDirectorSalary, staticCosts, kmitBnCosts, pozdnyakovaBnCosts, kozakBnCosts, terebenetsKasaCosts, kmitKasaCosts, showTerebenets]);
 
   const profit = live.profit;
   const actualIncome = round2(
-    channels.terebenetsCash +
-      channels.terebenetsCashless +
+    (showTerebenets ? channels.terebenetsCash + channels.terebenetsCashless : 0) +
       channels.kmitCashless +
       channels.kmitCash +
       channels.pozdnyakovaCashless +
@@ -602,22 +609,26 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
           />
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <MoneyField
-            label="Готівка Теребенець"
-            value={channels.terebenetsCash}
-            disabled={channels.accepted}
-            onChange={(v) =>
-              setChannels((s) => ({ ...s, terebenetsCash: num(v) }))
-            }
-          />
-          <MoneyField
-            label="Безготівка Теребенець"
-            value={channels.terebenetsCashless}
-            disabled={channels.accepted}
-            onChange={(v) =>
-              setChannels((s) => ({ ...s, terebenetsCashless: num(v) }))
-            }
-          />
+          {showTerebenets ? (
+            <>
+              <MoneyField
+                label="Готівка Теребенець"
+                value={channels.terebenetsCash}
+                disabled={channels.accepted}
+                onChange={(v) =>
+                  setChannels((s) => ({ ...s, terebenetsCash: num(v) }))
+                }
+              />
+              <MoneyField
+                label="Безготівка Теребенець"
+                value={channels.terebenetsCashless}
+                disabled={channels.accepted}
+                onChange={(v) =>
+                  setChannels((s) => ({ ...s, terebenetsCashless: num(v) }))
+                }
+              />
+            </>
+          ) : null}
           <MoneyField
             label="Безготівка Кміть"
             value={channels.kmitCashless}
@@ -739,41 +750,43 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
         }
       />
 
-      <TerebenetsKasaBlock
-        costs={terebenetsKasaCosts}
-        busy={busy === "terebenetsKasaCosts"}
-        onChange={setTerebenetsKasaCosts}
-        onSave={() =>
-          void patch(
-            {
-              section: "terebenetsKasaCosts",
-              action: "save",
-              ...terebenetsKasaCosts,
-            },
-            "terebenetsKasaCosts"
-          )
-        }
-        onAccept={() =>
-          void patch(
-            {
-              section: "terebenetsKasaCosts",
-              action: "accept",
-              ...terebenetsKasaCosts,
-            },
-            "terebenetsKasaCosts"
-          )
-        }
-        onEdit={() =>
-          void patch(
-            {
-              section: "terebenetsKasaCosts",
-              action: "edit",
-              ...terebenetsKasaCosts,
-            },
-            "terebenetsKasaCosts"
-          )
-        }
-      />
+      {showTerebenets ? (
+        <TerebenetsKasaBlock
+          costs={terebenetsKasaCosts}
+          busy={busy === "terebenetsKasaCosts"}
+          onChange={setTerebenetsKasaCosts}
+          onSave={() =>
+            void patch(
+              {
+                section: "terebenetsKasaCosts",
+                action: "save",
+                ...terebenetsKasaCosts,
+              },
+              "terebenetsKasaCosts"
+            )
+          }
+          onAccept={() =>
+            void patch(
+              {
+                section: "terebenetsKasaCosts",
+                action: "accept",
+                ...terebenetsKasaCosts,
+              },
+              "terebenetsKasaCosts"
+            )
+          }
+          onEdit={() =>
+            void patch(
+              {
+                section: "terebenetsKasaCosts",
+                action: "edit",
+                ...terebenetsKasaCosts,
+              },
+              "terebenetsKasaCosts"
+            )
+          }
+        />
+      ) : null}
 
       <KmitKasaBlock
         costs={kmitKasaCosts}
