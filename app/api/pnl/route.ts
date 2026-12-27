@@ -8,6 +8,7 @@ import {
   getPnlPage,
   savePnlBnCosts,
   savePnlChannels,
+  savePnlKozakBn,
   savePnlManual,
   savePnlSheetValues,
   savePnlStatic,
@@ -16,6 +17,7 @@ import {
   savePnlTechDirectorBonus,
   type PnlBnCostValues,
   type PnlChannelValues,
+  type PnlKozakBnValues,
   type PnlPozdnyakovaBnValues,
   type PnlKmitKasaValues,
   type PnlManualValues,
@@ -86,6 +88,7 @@ export async function PATCH(req: Request) {
         kmitCashless: moneyField(body, "kmitCashless") ?? -1,
         kmitCash: moneyField(body, "kmitCash") ?? -1,
         pozdnyakovaCashless: moneyField(body, "pozdnyakovaCashless") ?? -1,
+        kozakCashless: moneyField(body, "kozakCashless") ?? -1,
       };
       if (Object.values(values).some((n) => n < 0)) {
         return new NextResponse("Некоректна сума", { status: 400 });
@@ -119,6 +122,23 @@ export async function PATCH(req: Request) {
         return NextResponse.json(data);
       }
       const data = await savePnlBnCosts(periodKey, "kmit", values, action);
+      return NextResponse.json(data);
+    }
+
+    if (section === "kozakBnCosts") {
+      const values: PnlKozakBnValues = {
+        utilities: moneyField(body, "utilities") ?? -1,
+        rent: moneyField(body, "rent") ?? -1,
+        taxes: moneyField(body, "taxes") ?? -1,
+        credit: moneyField(body, "credit") ?? -1,
+        repair: moneyField(body, "repair") ?? -1,
+        contracts: moneyField(body, "contracts") ?? -1,
+        vchasno: moneyField(body, "vchasno") ?? -1,
+      };
+      if (Object.values(values).some((n) => n < 0)) {
+        return new NextResponse("Некоректна сума", { status: 400 });
+      }
+      const data = await savePnlKozakBn(periodKey, values, action);
       return NextResponse.json(data);
     }
 

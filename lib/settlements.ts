@@ -379,6 +379,24 @@ async function settlementEntries(slug: string, kind: string): Promise<Settlement
   `;
 }
 
+async function settlementEntriesForSlug(slug: string): Promise<SettlementEntryRow[]> {
+  await ensureSettlementTables();
+  return prismadb.$queryRaw<SettlementEntryRow[]>`
+    SELECT id,
+           slug,
+           kind,
+           to_char(entry_date, 'YYYY-MM-DD') AS entry_date,
+           amount::float8 AS amount,
+           purpose,
+           document_no,
+           payer,
+           source
+    FROM settlement_entries
+    WHERE slug = ${slug}
+    ORDER BY entry_date, id
+  `;
+}
+
 function uahOfPayment(row: GrishRow): { uah: number; detail: string | null } {
   if (row.currency === "UAH") return { uah: row.amount, detail: null };
   const money = row.detail?.match(/([\d\s]+(?:[.,]\d+)?)\s*грн/i);
@@ -608,6 +626,40 @@ async function employeeLines(year: number) {
   });
 }
 
+async function kozakBook(year: number | "all"): Promise<SettlementBook> {
+  const stored = await settlementEntriesForSlug("kozak");
+  let running = 0;
+  const lines: LedgerLine[] = stored
+    .filter((item) => (year === "all" ? true : item.entry_date.startsWith(`${year}-`)))
+    .map((item) => {
+      const hangsOnBalance = item.kind === "charge";
+      if (hangsOnBalance) running = round2(running + item.amount);
+      return {
+        id: item.id,
+        dateLabel: dateLabel(item.entry_date),
+        monthKey: item.entry_date.slice(0, 7),
+        monthLabel: monthTitle(item.entry_date.slice(0, 7)),
+        accrual: item.amount,
+        payout: 0,
+        purpose: item.purpose || "",
+        balance: running,
+      };
+    });
+  const hung = lines.filter((line) =>
+    stored.some((item) => item.id === line.id && item.kind === "charge")
+  );
+  return {
+    currency: "UAH",
+    digits: 2,
+    unit: "грн",
+    opening: 0,
+    lines,
+    accrued: round2(hung.reduce((sum, line) => sum + line.accrual, 0)),
+    paid: 0,
+    balance: lines.length ? lines[lines.length - 1].balance : 0,
+  };
+}
+
 async function viktorBook(year: number | "all"): Promise<SettlementBook> {
   const stored = await settlementEntries("pozdnyakov", "payout");
   let running = 0;
@@ -653,6 +705,7 @@ function sumLines(lines: LedgerLine[]) {
 export async function listSettlementPeople(year = currentYear()): Promise<{
   grishchenko: SettlementPerson | null;
   pozdnyakov: SettlementPerson;
+  kozak: SettlementPerson;
   employees: SettlementPerson[];
   year: number;
 }> {
@@ -699,6 +752,21 @@ export async function listSettlementPeople(year = currentYear()): Promise<{
     })
     .sort((a, b) => a.name.localeCompare(b.name, "uk"));
   const viktor = await viktorBook("all");
+  const kozakLedger = await kozakBook("all");
+  const kozak: SettlementPerson = {
+    slug: "kozak",
+    name: "Віталій Козак",
+    kind: "counterparty",
+    hint: "Звірка ФОП Козак: залишок на рахунку і готівка",
+    books: [
+      {
+        currency: kozakLedger.currency,
+        unit: kozakLedger.unit,
+        balance: kozakLedger.balance,
+        digits: kozakLedger.digits,
+      },
+    ],
+  };
   const pozdnyakov: SettlementPerson = {
     slug: "pozdnyakov",
     name: "Поздняков Віктор",
@@ -713,7 +781,7 @@ export async function listSettlementPeople(year = currentYear()): Promise<{
       },
     ],
   };
-  return { grishchenko, pozdnyakov, employees, year };
+  return { grishchenko, pozdnyakov, kozak, employees, year };
 }
 
 export async function getSettlementDetail(
@@ -752,6 +820,23 @@ export async function getSettlementDetail(
       books: [await viktorBook(year)],
       bankTransfers: null,
       balanceCaption: "видано, у фінзвіт не входить",
+    };
+  }
+  if (slug === "kozak") {
+    const now = currentYear();
+    return {
+      slug,
+      name: "Віталій Козак",
+      kind: "counterparty",
+      hint: "Рядки звірки за листопад 2026. Сальдо таблиці 13 718 і Вчасно 7 800 разом дають перевитрату 21 518. У залишок на сторінці входять лише залишок на рахунку і готівка зі слів Віталія Орестовича.",
+      year,
+      yearLinks: [
+        { year: now, label: String(now) },
+        { year: "all", label: "Уся історія" },
+      ],
+      books: [await kozakBook(year)],
+      bankTransfers: null,
+      balanceCaption: "залишок на рахунку і готівка",
     };
   }
   const match = slug.match(/^w-(\d+)$/);

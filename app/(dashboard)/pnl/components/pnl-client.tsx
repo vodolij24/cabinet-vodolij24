@@ -19,6 +19,7 @@ import { PNL_TECHDIR_BONUS_RATE } from "@/lib/pnl-constants";
 import type {
   PnlBnCosts,
   PnlKmitKasaCosts,
+  PnlKozakBnCosts,
   PnlPage,
   PnlPozdnyakovaBnCosts,
   PnlTerebenetsKasaCosts,
@@ -151,6 +152,7 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
   const [pozdnyakovaBnCosts, setPozdnyakovaBnCosts] = useState(
     initial.pozdnyakovaBnCosts
   );
+  const [kozakBnCosts, setKozakBnCosts] = useState(initial.kozakBnCosts);
   const [terebenetsKasaCosts, setTerebenetsKasaCosts] = useState(
     initial.terebenetsKasaCosts
   );
@@ -162,6 +164,7 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
     setChannels(initial.channels);
     setKmitBnCosts(initial.kmitBnCosts);
     setPozdnyakovaBnCosts(initial.pozdnyakovaBnCosts);
+    setKozakBnCosts(initial.kozakBnCosts);
     setTerebenetsKasaCosts(initial.terebenetsKasaCosts);
     setKmitKasaCosts(initial.kmitKasaCosts);
     setStaticCosts(initial.staticCosts);
@@ -178,6 +181,7 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
       setChannels(next.channels);
       setKmitBnCosts(next.kmitBnCosts);
       setPozdnyakovaBnCosts(next.pozdnyakovaBnCosts);
+      setKozakBnCosts(next.kozakBnCosts);
       setTerebenetsKasaCosts(next.terebenetsKasaCosts);
       setKmitKasaCosts(next.kmitKasaCosts);
       setStaticCosts(next.staticCosts);
@@ -347,6 +351,41 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
         hint: "безготівка · витрата",
       },
       {
+        label: "Козак · комунальні",
+        amount: kozakBnCosts.utilities,
+        hint: "безготівка · витрата",
+      },
+      {
+        label: "Козак · оренда",
+        amount: kozakBnCosts.rent,
+        hint: "безготівка · витрата",
+      },
+      {
+        label: "Козак · податки",
+        amount: kozakBnCosts.taxes,
+        hint: "безготівка · витрата",
+      },
+      {
+        label: "Козак · кредит",
+        amount: kozakBnCosts.credit,
+        hint: "безготівка · витрата",
+      },
+      {
+        label: "Козак · ремонт",
+        amount: kozakBnCosts.repair,
+        hint: "безготівка · витрата",
+      },
+      {
+        label: "Козак · договори",
+        amount: kozakBnCosts.contracts,
+        hint: "безготівка · витрата",
+      },
+      {
+        label: "Козак · вчасно",
+        amount: kozakBnCosts.vchasno,
+        hint: "безготівка · витрата",
+      },
+      {
         label: "Каса Теребенець · комунальні",
         amount: terebenetsKasaCosts.utilities,
         hint: "каса · витрата",
@@ -450,7 +489,7 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
       expenseTotal,
       profit: round2(incomeTotal - expenseTotal),
     };
-  }, [data.computed, data.techDirectorBonus, data.opsDirectorSalary, staticCosts, kmitBnCosts, pozdnyakovaBnCosts, terebenetsKasaCosts, kmitKasaCosts]);
+  }, [data.computed, data.techDirectorBonus, data.opsDirectorSalary, staticCosts, kmitBnCosts, pozdnyakovaBnCosts, kozakBnCosts, terebenetsKasaCosts, kmitKasaCosts]);
 
   const profit = live.profit;
   const actualIncome = round2(
@@ -458,7 +497,8 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
       channels.terebenetsCashless +
       channels.kmitCashless +
       channels.kmitCash +
-      channels.pozdnyakovaCashless
+      channels.pozdnyakovaCashless +
+      channels.kozakCashless
   );
   const recastProfit = round2(actualIncome - live.expenseTotal);
   const recastBase = round2(
@@ -582,6 +622,14 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
               setChannels((s) => ({ ...s, pozdnyakovaCashless: num(v) }))
             }
           />
+          <MoneyField
+            label="Безготівка Козак"
+            value={channels.kozakCashless}
+            disabled={channels.accepted}
+            onChange={(v) =>
+              setChannels((s) => ({ ...s, kozakCashless: num(v) }))
+            }
+          />
         </div>
       </section>
 
@@ -619,6 +667,30 @@ export function PnlClient({ initial }: { initial: PnlPage }) {
               ...pozdnyakovaBnCosts,
             },
             "pozdnyakovaBnCosts"
+          )
+        }
+      />
+
+      <KozakBnBlock
+        costs={kozakBnCosts}
+        busy={busy === "kozakBnCosts"}
+        onChange={setKozakBnCosts}
+        onSave={() =>
+          void patch(
+            { section: "kozakBnCosts", action: "save", ...kozakBnCosts },
+            "kozakBnCosts"
+          )
+        }
+        onAccept={() =>
+          void patch(
+            { section: "kozakBnCosts", action: "accept", ...kozakBnCosts },
+            "kozakBnCosts"
+          )
+        }
+        onEdit={() =>
+          void patch(
+            { section: "kozakBnCosts", action: "edit", ...kozakBnCosts },
+            "kozakBnCosts"
           )
         }
       />
@@ -1211,6 +1283,87 @@ function BalanceTable({
           profit={recast.profit}
           income={recast.income}
           expenses={live.expenseTotal}
+        />
+      </div>
+    </section>
+  );
+}
+
+function KozakBnBlock({
+  costs,
+  busy,
+  onChange,
+  onSave,
+  onAccept,
+  onEdit,
+}: {
+  costs: PnlKozakBnCosts;
+  busy: boolean;
+  onChange: (next: PnlKozakBnCosts) => void;
+  onSave: () => void;
+  onAccept: () => void;
+  onEdit: () => void;
+}) {
+  const locked = costs.accepted;
+  return (
+    <section className="rounded-xl border bg-card p-4 shadow-sm">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="font-medium">Безготівка Козак</h3>
+          <p className="text-xs text-muted-foreground">
+            Витрати з рахунку ФОП Козак. Входять у зелений прибуток.
+          </p>
+        </div>
+        <FormActions
+          accepted={locked}
+          busy={busy}
+          onSave={onSave}
+          onAccept={onAccept}
+          onEdit={onEdit}
+        />
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <MoneyField
+          label="Комунальні"
+          value={costs.utilities}
+          disabled={locked}
+          onChange={(v) => onChange({ ...costs, utilities: num(v) })}
+        />
+        <MoneyField
+          label="Оренда"
+          value={costs.rent}
+          disabled={locked}
+          onChange={(v) => onChange({ ...costs, rent: num(v) })}
+        />
+        <MoneyField
+          label="Податки"
+          value={costs.taxes}
+          disabled={locked}
+          onChange={(v) => onChange({ ...costs, taxes: num(v) })}
+        />
+        <MoneyField
+          label="Кредит"
+          value={costs.credit}
+          disabled={locked}
+          onChange={(v) => onChange({ ...costs, credit: num(v) })}
+        />
+        <MoneyField
+          label="Ремонт"
+          value={costs.repair}
+          disabled={locked}
+          onChange={(v) => onChange({ ...costs, repair: num(v) })}
+        />
+        <MoneyField
+          label="Договори"
+          value={costs.contracts}
+          disabled={locked}
+          onChange={(v) => onChange({ ...costs, contracts: num(v) })}
+        />
+        <MoneyField
+          label="Вчасно"
+          value={costs.vchasno}
+          disabled={locked}
+          onChange={(v) => onChange({ ...costs, vchasno: num(v) })}
         />
       </div>
     </section>

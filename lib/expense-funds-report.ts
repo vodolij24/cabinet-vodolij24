@@ -52,6 +52,7 @@ function fundsFromPage(page: PnlPage) {
       page.computed.paymentCalendar.rent +
       page.pozdnyakovaBnCosts.rent +
       page.kmitBnCosts.rent +
+      page.kozakBnCosts.rent +
       page.terebenetsKasaCosts.rent +
       page.kmitKasaCosts.rent
   );
@@ -59,6 +60,7 @@ function fundsFromPage(page: PnlPage) {
     page.computed.paymentCalendar.utilities +
       page.pozdnyakovaBnCosts.utilities +
       page.kmitBnCosts.utilities +
+      page.kozakBnCosts.utilities +
       page.terebenetsKasaCosts.utilities +
       page.kmitKasaCosts.utilities
   );

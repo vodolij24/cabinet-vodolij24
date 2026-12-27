@@ -21,6 +21,7 @@ import type {
   PnlManualValues,
   PnlPage,
   PnlPozdnyakovaBnValues,
+  PnlKozakBnValues,
   PnlSheetSlot,
   PnlStaticValues,
   PnlKmitKasaValues,
@@ -31,6 +32,7 @@ export type {
   PnlBnCostValues,
   PnlChannelValues,
   PnlKmitKasaValues,
+  PnlKozakBnValues,
   PnlManualValues,
   PnlPage,
   PnlPozdnyakovaBnValues,
@@ -47,6 +49,7 @@ type PnlRow = {
   terebenets_cashless: unknown;
   kmit_cashless: unknown;
   pozdnyakova_cashless: unknown;
+  kozak_cashless: unknown;
   channels_accepted_at: Date | null;
   kmit_bn_utilities: unknown;
   kmit_bn_rent: unknown;
@@ -63,6 +66,14 @@ type PnlRow = {
   pozdnyakova_bn_current: unknown;
   pozdnyakova_bn_movement: unknown;
   pozdnyakova_bn_costs_accepted_at: Date | null;
+  kozak_bn_utilities: unknown;
+  kozak_bn_rent: unknown;
+  kozak_bn_taxes: unknown;
+  kozak_bn_credit: unknown;
+  kozak_bn_repair: unknown;
+  kozak_bn_contracts: unknown;
+  kozak_bn_vchasno: unknown;
+  kozak_bn_costs_accepted_at: Date | null;
   terebenets_kasa_utilities: unknown;
   terebenets_kasa_rent: unknown;
   terebenets_kasa_taxes: unknown;
@@ -215,6 +226,7 @@ export async function ensurePnlTable() {
       ADD COLUMN IF NOT EXISTS terebenets_cashless DOUBLE PRECISION NOT NULL DEFAULT 0,
       ADD COLUMN IF NOT EXISTS kmit_cashless DOUBLE PRECISION,
       ADD COLUMN IF NOT EXISTS pozdnyakova_cashless DOUBLE PRECISION,
+      ADD COLUMN IF NOT EXISTS kozak_cashless DOUBLE PRECISION,
       ADD COLUMN IF NOT EXISTS channels_accepted_at TIMESTAMPTZ,
       ADD COLUMN IF NOT EXISTS kmit_bn_utilities DOUBLE PRECISION NOT NULL DEFAULT 0,
       ADD COLUMN IF NOT EXISTS kmit_bn_rent DOUBLE PRECISION NOT NULL DEFAULT 0,
@@ -231,6 +243,14 @@ export async function ensurePnlTable() {
       ADD COLUMN IF NOT EXISTS pozdnyakova_bn_current DOUBLE PRECISION NOT NULL DEFAULT 0,
       ADD COLUMN IF NOT EXISTS pozdnyakova_bn_movement DOUBLE PRECISION NOT NULL DEFAULT 0,
       ADD COLUMN IF NOT EXISTS pozdnyakova_bn_costs_accepted_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS kozak_bn_utilities DOUBLE PRECISION NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS kozak_bn_rent DOUBLE PRECISION NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS kozak_bn_taxes DOUBLE PRECISION NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS kozak_bn_credit DOUBLE PRECISION NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS kozak_bn_repair DOUBLE PRECISION NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS kozak_bn_contracts DOUBLE PRECISION NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS kozak_bn_vchasno DOUBLE PRECISION NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS kozak_bn_costs_accepted_at TIMESTAMPTZ,
       ADD COLUMN IF NOT EXISTS terebenets_kasa_utilities DOUBLE PRECISION NOT NULL DEFAULT 0,
       ADD COLUMN IF NOT EXISTS terebenets_kasa_rent DOUBLE PRECISION NOT NULL DEFAULT 0,
       ADD COLUMN IF NOT EXISTS terebenets_kasa_taxes DOUBLE PRECISION NOT NULL DEFAULT 0,
@@ -438,6 +458,34 @@ function pozdnyakovaBnTotal(c: {
   return round2(bnCostsTotal(c) + c.parts + c.currentExpenses);
 }
 
+function kozakBnFromRow(row: PnlRow | null) {
+  return {
+    utilities: moneyOr(row?.kozak_bn_utilities),
+    rent: moneyOr(row?.kozak_bn_rent),
+    taxes: moneyOr(row?.kozak_bn_taxes),
+    credit: moneyOr(row?.kozak_bn_credit),
+    repair: moneyOr(row?.kozak_bn_repair),
+    contracts: moneyOr(row?.kozak_bn_contracts),
+    vchasno: moneyOr(row?.kozak_bn_vchasno),
+    accepted: row?.kozak_bn_costs_accepted_at != null,
+    acceptedAt: isoOrNull(row?.kozak_bn_costs_accepted_at ?? null),
+  };
+}
+
+function kozakBnTotal(c: {
+  utilities: number;
+  rent: number;
+  taxes: number;
+  credit: number;
+  repair: number;
+  contracts: number;
+  vchasno: number;
+}) {
+  return round2(
+    c.utilities + c.rent + c.taxes + c.credit + c.repair + c.contracts + c.vchasno
+  );
+}
+
 function terebenetsKasaFromRow(row: PnlRow | null) {
   return {
     utilities: moneyOr(row?.terebenets_kasa_utilities),
@@ -557,6 +605,7 @@ function mapPage(
     kmitCash: moneyOr(row?.kmit_cash),
     kmitCashless: moneyOr(row?.kmit_cashless),
     pozdnyakovaCashless: moneyOr(row?.pozdnyakova_cashless),
+    kozakCashless: moneyOr(row?.kozak_cashless),
     accepted: row?.channels_accepted_at != null,
     acceptedAt: isoOrNull(row?.channels_accepted_at ?? null),
   };
@@ -569,6 +618,7 @@ function mapPage(
     row?.kmit_bn_costs_accepted_at
   );
   const pozdnyakovaBnCosts = pozdnyakovaBnFromRow(row);
+  const kozakBnCosts = kozakBnFromRow(row);
   const terebenetsKasaCosts = terebenetsKasaFromRow(row);
   const kmitKasaCosts = kmitKasaFromRow(row);
   const techDirectorBonus = {
@@ -609,6 +659,7 @@ function mapPage(
       staticCosts.salaryOlena +
       bnCostsTotal(kmitBnCosts) +
       pozdnyakovaBnTotal(pozdnyakovaBnCosts) +
+      kozakBnTotal(kozakBnCosts) +
       terebenetsKasaTotal(terebenetsKasaCosts) +
       kmitKasaTotal(kmitKasaCosts) +
       techDirectorBonus.amount +
@@ -627,6 +678,7 @@ function mapPage(
     channels,
     kmitBnCosts,
     pozdnyakovaBnCosts,
+    kozakBnCosts,
     terebenetsKasaCosts,
     kmitKasaCosts,
     techDirectorBonus,
@@ -740,6 +792,7 @@ export async function savePnlChannels(
             kmit_cashless = ${values.kmitCashless},
             kmit_cash = ${values.kmitCash},
             pozdnyakova_cashless = ${values.pozdnyakovaCashless},
+            kozak_cashless = ${values.kozakCashless},
             channels_accepted_at = NOW(),
             updated_at = NOW()
           WHERE period_key = ${periodKey}`
@@ -751,6 +804,7 @@ export async function savePnlChannels(
               kmit_cashless = ${values.kmitCashless},
               kmit_cash = ${values.kmitCash},
               pozdnyakova_cashless = ${values.pozdnyakovaCashless},
+              kozak_cashless = ${values.kozakCashless},
               channels_accepted_at = NULL,
               updated_at = NOW()
             WHERE period_key = ${periodKey}`
@@ -761,6 +815,7 @@ export async function savePnlChannels(
               kmit_cashless = ${values.kmitCashless},
               kmit_cash = ${values.kmitCash},
               pozdnyakova_cashless = ${values.pozdnyakovaCashless},
+              kozak_cashless = ${values.kozakCashless},
               updated_at = NOW()
             WHERE period_key = ${periodKey}`;
   await acceptedSql;
@@ -853,6 +908,54 @@ export async function savePnlBnCosts(
               WHERE period_key = ${periodKey}`;
     await acceptedSql;
   }
+  return getPnlPage(periodKey);
+}
+
+export async function savePnlKozakBn(
+  periodKey: string,
+  values: PnlKozakBnValues,
+  action: "save" | "accept" | "edit"
+) {
+  await ensurePnlRow(periodKey);
+  const acceptedSql =
+    action === "accept"
+      ? prismadb.$executeRaw`
+          UPDATE monthly_pnl SET
+            kozak_bn_utilities = ${values.utilities},
+            kozak_bn_rent = ${values.rent},
+            kozak_bn_taxes = ${values.taxes},
+            kozak_bn_credit = ${values.credit},
+            kozak_bn_repair = ${values.repair},
+            kozak_bn_contracts = ${values.contracts},
+            kozak_bn_vchasno = ${values.vchasno},
+            kozak_bn_costs_accepted_at = NOW(),
+            updated_at = NOW()
+          WHERE period_key = ${periodKey}`
+      : action === "edit"
+        ? prismadb.$executeRaw`
+            UPDATE monthly_pnl SET
+              kozak_bn_utilities = ${values.utilities},
+              kozak_bn_rent = ${values.rent},
+              kozak_bn_taxes = ${values.taxes},
+              kozak_bn_credit = ${values.credit},
+              kozak_bn_repair = ${values.repair},
+              kozak_bn_contracts = ${values.contracts},
+              kozak_bn_vchasno = ${values.vchasno},
+              kozak_bn_costs_accepted_at = NULL,
+              updated_at = NOW()
+            WHERE period_key = ${periodKey}`
+        : prismadb.$executeRaw`
+            UPDATE monthly_pnl SET
+              kozak_bn_utilities = ${values.utilities},
+              kozak_bn_rent = ${values.rent},
+              kozak_bn_taxes = ${values.taxes},
+              kozak_bn_credit = ${values.credit},
+              kozak_bn_repair = ${values.repair},
+              kozak_bn_contracts = ${values.contracts},
+              kozak_bn_vchasno = ${values.vchasno},
+              updated_at = NOW()
+            WHERE period_key = ${periodKey}`;
+  await acceptedSql;
   return getPnlPage(periodKey);
 }
 

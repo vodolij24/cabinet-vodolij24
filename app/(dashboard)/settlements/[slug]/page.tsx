@@ -33,7 +33,7 @@ export default async function SettlementDetailPage({
   const sp = await searchParams;
   const year = parseSettlementYear(
     sp.year,
-    slug === "grishchenko" || slug === "pozdnyakov"
+    slug === "grishchenko" || slug === "pozdnyakov" || slug === "kozak"
   );
   const detail = await getSettlementDetail(slug, year).catch(() => null);
   if (!detail) notFound();

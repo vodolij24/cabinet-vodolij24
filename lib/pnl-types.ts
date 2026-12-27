@@ -34,6 +34,7 @@ export type PnlPage = {
     kmitCashless: number;
     kmitCash: number;
     pozdnyakovaCashless: number;
+    kozakCashless: number;
     accepted: boolean;
     acceptedAt: string | null;
   };
@@ -67,6 +68,7 @@ export type PnlPage = {
   };
   kmitBnCosts: PnlBnCosts;
   pozdnyakovaBnCosts: PnlPozdnyakovaBnCosts;
+  kozakBnCosts: PnlKozakBnCosts;
   terebenetsKasaCosts: PnlTerebenetsKasaCosts;
   kmitKasaCosts: PnlKmitKasaCosts;
   techDirectorBonus: {
@@ -109,6 +111,21 @@ export type PnlPozdnyakovaBnCosts = PnlPozdnyakovaBnValues & {
   acceptedAt: string | null;
 };
 
+export type PnlKozakBnValues = {
+  utilities: number;
+  rent: number;
+  taxes: number;
+  credit: number;
+  repair: number;
+  contracts: number;
+  vchasno: number;
+};
+
+export type PnlKozakBnCosts = PnlKozakBnValues & {
+  accepted: boolean;
+  acceptedAt: string | null;
+};
+
 export type PnlTerebenetsKasaValues = PnlBnCostValues & {
   marketing: number;
   salary: number;
@@ -146,6 +163,7 @@ export type PnlChannelValues = {
   kmitCashless: number;
   kmitCash: number;
   pozdnyakovaCashless: number;
+  kozakCashless: number;
 };
 
 export type PnlManualValues = {
